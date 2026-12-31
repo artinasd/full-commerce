@@ -1,0 +1,102 @@
+{
+  "demo": true,
+  "guest": true,
+  "return_days": 7,
+  "default_weight_g": 500,
+  "volumetric_divisor": 6000,
+  "preparation_days": 1,
+  "zones": [
+    {
+      "id": "IR",
+      "label": "سراسر ایران",
+      "irr": 600000,
+      "usdt_cents": 0,
+      "tax_bps": 0
+    }
+  ],
+  "methods": [
+    {
+      "id": "iran-post-pishtaz",
+      "name": "پست پیشتاز (سراسر ایران)",
+      "description": "ارسال رسمی به تمام شهرهای ایران همراه با کد رهگیری",
+      "kind": "standard",
+      "carrier_code": "iran_post",
+      "pricing_mode": "weight",
+      "base_irr": 600000,
+      "included_weight_g": 1000,
+      "weight_step_g": 1000,
+      "per_weight_step_irr": 150000,
+      "free_over_irr": 30000000,
+      "estimate_min_days": 2,
+      "estimate_max_days": 5,
+      "cod_allowed": true,
+      "location_overrides": [
+        {
+          "province": "تهران",
+          "base_irr": 450000,
+          "estimate_min_days": 1,
+          "estimate_max_days": 2
+        },
+        {
+          "province": "البرز",
+          "base_irr": 500000,
+          "estimate_min_days": 1,
+          "estimate_max_days": 3
+        }
+      ]
+    },
+    {
+      "id": "tipax-express",
+      "name": "تیپاکس (اکسپرس بین‌شهری)",
+      "description": "تحویل سریع درب منزل با محاسبهٔ وزن واقعی یا حجمی",
+      "kind": "express",
+      "carrier_code": "tipax",
+      "pricing_mode": "volumetric",
+      "base_irr": 900000,
+      "included_weight_g": 1000,
+      "weight_step_g": 1000,
+      "per_weight_step_irr": 250000,
+      "estimate_min_days": 1,
+      "estimate_max_days": 3,
+      "cod_allowed": true
+    },
+    {
+      "id": "tehran-scheduled",
+      "name": "پیک زمان‌بندی‌شده تهران",
+      "description": "انتخاب روز و بازهٔ زمانی تحویل در شهر تهران",
+      "kind": "scheduled",
+      "carrier_code": "manual",
+      "pricing_mode": "flat",
+      "base_irr": 550000,
+      "cities": ["تهران"],
+      "estimate_min_days": 0,
+      "estimate_max_days": 1,
+      "cod_allowed": true,
+      "schedule": {
+        "lead_hours": 3,
+        "horizon_days": 5,
+        "closed_weekdays": [4],
+        "slots": [
+          { "id": "morning", "label": "۹ تا ۱۳", "start_hour": 9, "end_hour": 13, "capacity": 20, "surcharge_irr": 0 },
+          { "id": "afternoon", "label": "۱۴ تا ۱۸", "start_hour": 14, "end_hour": 18, "capacity": 20, "surcharge_irr": 0 },
+          { "id": "evening", "label": "۱۸ تا ۲۱", "start_hour": 18, "end_hour": 21, "capacity": 15, "surcharge_irr": 100000 }
+        ]
+      }
+    },
+    {
+      "id": "local-pickup",
+      "name": "تحویل حضوری از انبار مرکزی",
+      "description": "مراجعه با کد سفارش و کارت شناسایی (رایگان)",
+      "kind": "pickup",
+      "carrier_code": "pickup",
+      "pricing_mode": "flat",
+      "base_irr": 0,
+      "cities": ["تهران"],
+      "estimate_min_days": 0,
+      "estimate_max_days": 1,
+      "cod_allowed": false,
+      "pickup_address": "تهران، انبار مرکزی (نمونه آزمایشی)",
+      "pickup_hours": "شنبه تا چهارشنبه ۹ تا ۱۷"
+    }
+  ]
+}

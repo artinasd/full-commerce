@@ -1,0 +1,226 @@
+import { store } from "./store";
+import type {
+  AdminNotification,
+  AdminStats,
+  AdminStatus,
+  AdminTicket,
+  AdminTicketDetail,
+  AuditLogEntry,
+  CategoryInput,
+  CompareDetail,
+  CompareSummary,
+  CheckoutQuote,
+  Credentials,
+  InventoryItem,
+  Landing,
+  Order,
+  OrderCreated,
+  Otp,
+  Payment,
+  PlanInput,
+  Post,
+  PostCategory,
+  PostDetail,
+  PostInput,
+  PostList,
+  Product,
+  ProductInput,
+  ProductReviews,
+  Rate,
+  Referral,
+  Review,
+  ReviewInput,
+  Replacement,
+  SupportMessage,
+  SupportTicket,
+  User,
+  Wallet,
+} from "./types";
+
+export const API_INTERNAL = process.env.API_INTERNAL_URL ?? "http://localhost:8000";
+
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export async function serverFetch<T>(
+  path: string,
+  opts?: { token?: string | null; guest?: string; revalidate?: number | false },
+): Promise<T | null> {
+  const useRevalidate = !opts?.guest && !opts?.token && typeof opts?.revalidate === "number";
+  const res = await fetch(API_INTERNAL + "/api" + path, {
+    headers: { "x-store-profile": store.id, ...(opts?.guest ? { "x-guest-token": opts.guest } : {}), ...(opts?.token ? { Authorization: "Bearer " + opts.token } : {}) },
+    signal: AbortSignal.timeout(15000),
+    ...(useRevalidate ? { next: { revalidate: opts!.revalidate } } : { cache: "no-store" as const }),
+  });
+  if (res.status === 404 || res.status === 401 || (res.status === 403 && path === "/auth/me")) return null;
+  if (!res.ok) throw new ApiError("دریافت اطلاعات ناموفق بود", res.status);
+  return (await res.json()) as T;
+}
+
+export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`/api${path}`, {
+    ...init,
+    headers: {
+      ...(init?.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
+      ...init?.headers,
+    },
+  });
+  if (!res.ok) {
+    let detail = "خطایی رخ داد";
+    try {
+      const data = await res.json();
+      if (typeof data.detail === "string") detail = data.detail;
+      else if (Array.isArray(data.detail) && data.detail[0]?.msg) {
+        const first = data.detail[0];
+        detail = [first.loc?.slice(1).join("."),first.msg].filter(Boolean).join(" · ");
+      }
+    } catch {
+      /* ignore */
+    }
+    throw new ApiError(detail, res.status);
+  }
+  if (res.status === 204) return undefined as T;
+  return (await res.json()) as T;
+}
+
+export type Purchase = {
+  expected_amount: number;
+  expected_duration_days: number;
+  payment_method: string;
+};
+
+export const api = {
+  products: () => apiFetch<Product[]>("/products"),
+  product: (slug: string) => apiFetch<Product>(`/products/${slug}`),
+  createOrder: (plan_id: string, purchase: Purchase, key: string, promo_code?: string) =>
+    apiFetch<OrderCreated>("/orders", {
+      method: "POST",
+      body: JSON.stringify({ plan_id, ...purchase, idempotency_key: key, promo_code }),
+    }),
+  validatePromo: (code: string, plan_id: string) =>
+    apiFetch<{
+      valid: boolean;
+      code: string;
+      kind: string;
+      value: number;
+      discount_irr: number;
+      final_price_irr: number;
+      quote: CheckoutQuote;
+    }>("/promos/validate", {
+      method: "POST",
+      body: JSON.stringify({ code, plan_id }),
+    }),
+  orders: () => apiFetch<Order[]>("/orders"),
+  order: (id: string) => apiFetch<Order>(`/orders/${id}`),
+  cancelOrder: (id: string) => apiFetch<Order>(`/orders/${id}/cancel`, { method: "POST" }),
+  credentials: (id: string) => apiFetch<Credentials>(`/orders/${id}/credentials`),
+  otp: (id: string) => apiFetch<Otp>(`/orders/${id}/otp`),
+  renew: (id: string, purchase: Purchase, key: string) =>
+    apiFetch<OrderCreated>(`/orders/${id}/renew`, { method: "POST", body: JSON.stringify({ ...purchase, idempotency_key: key }) }),
+  wallet: () => apiFetch<Wallet>("/wallet"),
+  topup: (amount_irr: number, key: string) =>
+    apiFetch<Payment>("/wallet/topup", { method: "POST", body: JSON.stringify({ amount_irr, gateway: "rial", idempotency_key: key }) }),
+  referral: () => apiFetch<Referral>("/referral"),
+  supportChat: (message: string, ticket_id?: string) =>
+    apiFetch<{ ticket_id: string; reply: string; tool_calls: string[] }>("/support/chat", {
+      method: "POST",
+      body: JSON.stringify({ message, ticket_id }),
+    }),
+  tickets: () => apiFetch<SupportTicket[]>("/support/tickets"),
+  ticketMessages: (id: string) => apiFetch<SupportMessage[]>(`/support/tickets/${id}`),
+  adminStats: () => apiFetch<AdminStats>("/admin/stats"),
+  autoRenew: (id: string, enabled: boolean) => apiFetch<Order>("/orders/" + id + "/auto-renew", {
+    method: "PATCH", body: JSON.stringify({ enabled }),
+  }),
+  adminOrders: (offset = 0, q = "") =>
+    apiFetch<Order[]>("/admin/orders?limit=50&offset=" + offset + "&q=" + encodeURIComponent(q)),
+  adminInventory: (planId?: string, offset = 0) =>
+    apiFetch<InventoryItem[]>("/admin/inventory?limit=50&offset=" + offset +
+      (planId ? "&plan_id=" + encodeURIComponent(planId) : "")),
+  adminImport: (plan_id: string, format: string, content: string) =>
+    apiFetch<{ added: number; errors: string[] }>("/admin/inventory/import", {
+      method: "POST", body: JSON.stringify({ plan_id, format, content }),
+    }),
+  adminAddInventory: (plan_id: string, items: Record<string, string>[]) =>
+    apiFetch<{ added: number }>("/admin/inventory", { method: "POST", body: JSON.stringify({ plan_id, items }) }),
+  adminReplacements: () => apiFetch<Replacement[]>("/admin/replacements"),
+  adminApproveReplacement: (id: string) =>
+    apiFetch<Replacement>(`/admin/replacements/${id}/approve`, { method: "POST" }),
+  adminRejectReplacement: (id: string) =>
+    apiFetch<Replacement>(`/admin/replacements/${id}/reject`, { method: "POST" }),
+  adminUsers: (offset = 0, q = "") =>
+    apiFetch<User[]>("/admin/users?limit=50&offset=" + offset + "&q=" + encodeURIComponent(q)),
+  adminSetUserStatus: (id: string, is_active: boolean) =>
+    apiFetch<User>(`/admin/users/${id}/status`, { method: "PATCH", body: JSON.stringify({ is_active }) }),
+  forgotPassword: (email: string) =>
+    apiFetch<{ ok: boolean; message?: string }>("/auth/forgot-password", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    }),
+  resetPassword: (token: string, new_password: string) =>
+    apiFetch<{ ok: boolean; message?: string }>("/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify({ token, new_password }),
+    }),
+  sendVerification: () => apiFetch<{ ok: boolean; already_verified?: boolean }>("/auth/send-verification", { method: "POST" }),
+  verifyEmail: (token: string) =>
+    apiFetch<{ ok: boolean }>("/auth/verify-email", { method: "POST", body: JSON.stringify({ token }) }),
+  unlinkTelegram: () => apiFetch<User>("/auth/unlink-telegram", { method: "DELETE" }),
+  blogPosts: (params?: { category?: string; q?: string; limit?: number; offset?: number }) => {
+    const search = new URLSearchParams();
+    if (params?.category) search.set("category", params.category);
+    if (params?.q) search.set("q", params.q);
+    if (params?.limit) search.set("limit", String(params.limit));
+    if (params?.offset) search.set("offset", String(params.offset));
+    const qs = search.toString();
+    return apiFetch<PostList>(`/blog/posts${qs ? `?${qs}` : ""}`);
+  },
+  blogPost: (slug: string) => apiFetch<PostDetail>(`/blog/posts/${slug}`),
+  blogRelated: (slug: string) => apiFetch<Post[]>(`/blog/posts/${slug}/related`),
+  blogCategories: () => apiFetch<PostCategory[]>("/blog/categories"),
+  adminPosts: () => apiFetch<PostDetail[]>("/admin/posts"),
+  adminCreatePost: (payload: PostInput) =>
+    apiFetch<PostDetail>("/admin/posts", { method: "POST", body: JSON.stringify(payload) }),
+  adminUpdatePost: (id: string, payload: PostInput) =>
+    apiFetch<PostDetail>(`/admin/posts/${id}`, { method: "PUT", body: JSON.stringify(payload) }),
+  adminDeletePost: (id: string) => apiFetch<{ ok: boolean }>(`/admin/posts/${id}`, { method: "DELETE" }),
+  adminCategories: () => apiFetch<PostCategory[]>("/admin/categories"),
+  adminCreateCategory: (payload: CategoryInput) =>
+    apiFetch<PostCategory>("/admin/categories", { method: "POST", body: JSON.stringify(payload) }),
+  compares: () => apiFetch<CompareSummary[]>("/compare"),
+  compare: (slug: string) => apiFetch<CompareDetail>(`/compare/${slug}`),
+  productLanding: (slug: string) => apiFetch<Landing>(`/products/${slug}/landing`),
+  rate: () => apiFetch<Rate>("/rates"),
+  productReviews: (slug: string) => apiFetch<ProductReviews>(`/products/${slug}/reviews`),
+  submitReview: (slug: string, payload: ReviewInput) =>
+    apiFetch<Review>(`/products/${slug}/reviews`, { method: "POST", body: JSON.stringify(payload) }),
+  deleteMyReview: (slug: string) => apiFetch<{ ok: boolean }>(`/products/${slug}/reviews/mine`, { method: "DELETE" }),
+  adminReviews: (status?: string) => apiFetch<Review[]>(`/admin/reviews${status ? `?status=${status}` : ""}`),
+  adminApproveReview: (id: string) => apiFetch<Review>(`/admin/reviews/${id}/approve`, { method: "POST" }),
+  adminHideReview: (id: string) => apiFetch<Review>(`/admin/reviews/${id}/hide`, { method: "POST" }),
+  adminDeleteReview: (id: string) => apiFetch<{ ok: boolean }>(`/admin/reviews/${id}`, { method: "DELETE" }),
+  adminTickets: (status?: string) => apiFetch<AdminTicket[]>(`/admin/tickets${status ? `?status=${status}` : ""}`),
+  adminTicket: (id: string) => apiFetch<AdminTicketDetail>(`/admin/tickets/${id}`),
+  adminReplyTicket: (id: string, message: string) =>
+    apiFetch<AdminTicketDetail>(`/admin/tickets/${id}/reply`, { method: "POST", body: JSON.stringify({ message }) }),
+  adminCloseTicket: (id: string) => apiFetch<AdminTicket>(`/admin/tickets/${id}/close`, { method: "POST" }),
+  adminNotifications: (status?: string) =>
+    apiFetch<AdminNotification[]>(`/admin/notifications${status ? `?status=${status}` : ""}`),
+  adminRetryNotification: (id: string) =>
+    apiFetch<AdminNotification>(`/admin/notifications/${id}/retry`, { method: "POST" }),
+  adminAuditLogs: () => apiFetch<AuditLogEntry[]>("/admin/audit-logs"),
+  adminStatus: () => apiFetch<AdminStatus>("/admin/status"),
+  adminCreateProduct: (payload: ProductInput) =>
+    apiFetch<{ id: string; slug: string }>("/admin/products", { method: "POST", body: JSON.stringify(payload) }),
+  adminUpdateProduct: (id: string, payload: ProductInput) =>
+    apiFetch<{ id: string }>(`/admin/products/${id}`, { method: "PUT", body: JSON.stringify(payload) }),
+  adminCreatePlan: (payload: PlanInput) =>
+    apiFetch<{ id: string }>("/admin/plans", { method: "POST", body: JSON.stringify(payload) }),
+  adminUpdatePlan: (id: string, payload: PlanInput) =>
+    apiFetch<{ id: string }>(`/admin/plans/${id}`, { method: "PUT", body: JSON.stringify(payload) }),
+};

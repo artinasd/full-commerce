@@ -1,0 +1,25 @@
+{
+  "locale": "fa-IR",
+  "direction": "rtl",
+  "timezone": "Asia/Tehran",
+  "currency": "TOMAN",
+  "providers": [
+    "rial",
+    "wallet"
+  ],
+  "features": [
+    "reviews",
+    "stockAlerts"
+  ],
+  "terms": "هزینه ارسال در سبد خرید محاسبه می‌شود. از صفحه سفارش می‌توانید وضعیت ارسال را ببینید و تا ۱۴ روز پس از تحویل، درخواست مرجوعی ثبت کنید. این فروشگاه نمایشی است.",
+  "privacy": "از اطلاعات تماس و نشانی شما برای پیگیری و ارسال سفارش استفاده می‌شود. پیوند خصوصی سفارش را در اختیار دیگران قرار ندهید.",
+  "theme": "clothing",
+  "name": "تار و پود",
+  "headline": "برش‌های ماندگار",
+  "description": "انتخابی از بافت‌های نرم و فرم‌های آزاد برای روزهای خنک شهر.",
+  "accent": "#532f26",
+  "background": "#faf8f4",
+  "contact": "hello@clothing.example",
+  "url": "https://clothing.example",
+  "logo": "/stores/clothing.svg"
+}

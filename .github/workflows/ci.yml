@@ -1,0 +1,152 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        working-directory: backend
+        run: pip install -c constraints.txt -e ".[dev]"
+      - name: Lint
+        working-directory: backend
+        run: ruff check app tests
+      - name: Test
+        working-directory: backend
+        run: pytest -q
+
+  frontend:
+    strategy:
+      matrix:
+        profile: [hooshcard, gadgets, clothing, ava, retail, mehr]
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: localtest
+          POSTGRES_DB: demo
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      STORE_PROFILE: ${{ matrix.profile }}
+      ENVIRONMENT: development
+      DATABASE_URL: postgresql+asyncpg://postgres:localtest@127.0.0.1:5432/demo
+      REDIS_URL: redis://127.0.0.1:6379/0
+      RATE_SOURCE: manual
+      E2E_DEMO: "1"
+      E2E_MAIL_DIR: /tmp/shop-test-mail
+      SMTP_HOST: 127.0.0.1
+      SMTP_PORT: "18025"
+      SMTP_FROM: demo@example.com
+      SMTP_USE_TLS: "false"
+      WORKER_INTERVAL_SECONDS: "1"
+      API_URL: http://127.0.0.1:8000
+      API_INTERNAL_URL: http://127.0.0.1:8000
+      FRONTEND_URL: http://127.0.0.1:3000
+      PLAYWRIGHT_BASE_URL: http://127.0.0.1:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+      - name: Lint merchant and storefront code
+        working-directory: frontend
+        run: npm run lint
+      - name: Typecheck
+        working-directory: frontend
+        run: npx tsc --noEmit
+      - name: Build
+        working-directory: frontend
+        run: npm run build
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Migrate a clean database and seed synthetic data
+        working-directory: backend
+        run: |
+          pip install -c constraints.txt -e ".[dev]"
+          alembic upgrade head
+          alembic check
+          python -m app.cli seed
+          export E2E_ADMIN_PASSWORD=$(openssl rand -hex 24)
+          echo "E2E_ADMIN_PASSWORD=$E2E_ADMIN_PASSWORD" >> "$GITHUB_ENV"
+          python -c "import asyncio, os; from app.cli import create_admin; asyncio.run(create_admin('operator@example.com', os.environ['E2E_ADMIN_PASSWORD']))"
+      - name: Check services and run complete browser flows
+        working-directory: frontend
+        run: |
+          npx playwright install --with-deps chromium
+          python ../backend/tests/mail_sink.py &
+          python -m uvicorn app.main:app --no-access-log --port 8000 &
+          cp -r public .next/standalone/
+          cp -r .next/static .next/standalone/.next/
+          HOSTNAME=127.0.0.1 node .next/standalone/server.js &
+          curl -fsS --retry 20 --retry-delay 1 --retry-connrefused "$API_URL/readyz"
+          curl -fsS --retry 20 --retry-delay 1 --retry-connrefused "$FRONTEND_URL/login" >/dev/null
+          python ../backend/tests/service_checks.py
+          npm run test:e2e -- --workers=1
+
+  bot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        working-directory: bot
+        run: pip install -c constraints.txt .
+      - name: Import check
+        working-directory: bot
+        run: python -c "import app.main, app.handlers"
+
+  containers:
+    runs-on: ubuntu-latest
+    env:
+      DOMAIN: demo.example.com
+      POSTGRES_DB: shop_ci
+      POSTGRES_USER: shop_ci_user
+      RATE_SOURCE: manual
+      SMTP_HOST: mail.example.com
+      SMTP_FROM: test@example.com
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate production startup and restore an encrypted backup
+        run: |
+          export SECRET_KEY=$(openssl rand -hex 48)
+          export JWT_SECRET=$(openssl rand -hex 48)
+          export VAULT_KEY=$(openssl rand -base64 32)
+          export POSTGRES_PASSWORD=$(openssl rand -hex 32)
+          export BACKUP_PASSPHRASE=$(openssl rand -hex 48)
+          docker compose --profile bot config --quiet
+          docker compose --profile bot build
+          docker compose run --rm --no-deps caddy caddy validate --config /etc/caddy/Caddyfile
+          docker compose up -d --wait --wait-timeout 180 api web
+          docker compose exec -T web node -e 'fetch("http://127.0.0.1:3000/login").then(r => {if (!r.ok) process.exit(1)})'
+          docker compose run --rm --no-deps bot python -c "import app.main, app.handlers"
+          revision=$(docker compose exec -T db psql -U shop_ci_user -d shop_ci -Atc "select version_num from alembic_version")
+          test -n "$revision"
+          archive=$(bash scripts/backup.sh)
+          bash scripts/restore.sh "$archive" shop_restore_ci
+          docker compose exec -T db psql -U shop_ci_user -d shop_restore_ci -Atc "select version_num from alembic_version" | grep -Fx "$revision"
+          docker compose stop redis
+          if docker compose exec -T api curl -fsS http://127.0.0.1:8000/readyz; then exit 1; fi
+          docker compose exec -T api curl -fsS http://127.0.0.1:8000/healthz

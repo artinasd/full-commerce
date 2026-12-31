@@ -1,0 +1,12 @@
+.sf-editor-fields { border: 1px solid var(--line); padding: 1rem; border-radius: var(--card-radius); min-inline-size: 0; }
+.sf-editor-fields legend { padding-inline: .5rem; }
+.sf-editor-fields summary, .m-card > summary { min-block-size: 44px; align-content: center; }
+.sf-editor-sections { list-style: none; padding: 0; }
+.sf-editor-order { flex-wrap: wrap; }
+.sf-editor-order [draggable=true] { min-inline-size: 36px; min-block-size: 44px; display: grid; place-items: center; cursor: grab; }
+.sf-editor-assets,.sf-editor-media { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.sf-editor-assets { display: grid; grid-template-columns: repeat(auto-fit,minmax(7rem,1fr)); margin-block: 1rem; }
+.sf-editor-assets button { display: grid; padding: .5rem; gap: .35rem; white-space: normal; }
+.sf-editor-assets img,.sf-editor-media img { object-fit: cover; border-radius: .4rem; }
+.sf-editor-preview { overflow-x: auto; }
+.sf-editor-preview iframe { display: block; min-height: 38rem; max-width: none; border: 1px solid var(--line); background: var(--surface); }

@@ -1,0 +1,44 @@
+{
+  "theme": "hooshcard",
+  "name": "بازار نو",
+  "locale": "fa-IR",
+  "direction": "rtl",
+  "timezone": "Asia/Tehran",
+  "currency": "TOMAN",
+  "url": "https://retail.example",
+  "logo": "/stores/retail.svg",
+  "accent": "#175745",
+  "background": "#f8faf6",
+  "contact": "shop@retail.example",
+  "headline": "انتخاب‌های روزمره",
+  "description": "پوشاک، لوازم دیجیتال و محصولات مراقبت از پوست را با مشخصات کامل مقایسه کنید.",
+  "terms": "هزینه و محدودهٔ ارسال پیش از پرداخت نمایش داده می‌شود. برای پیگیری مرجوعی با فروشگاه تماس بگیرید.",
+  "privacy": "اطلاعات تماس و نشانی برای پردازش و پیگیری سفارش نگهداری می‌شود. لینک خصوصی سفارش را در اختیار دیگران قرار ندهید.",
+  "providers": [
+    "rial",
+    "cod"
+  ],
+  "features": [
+    "reviews",
+    "stockAlerts",
+    "sms",
+    "promotions",
+    "storefront",
+    "customer_experience"
+  ],
+  "commerce": {
+    "max_cart_units": 80,
+    "fulfillments": [
+      "physical",
+      "license",
+      "download"
+    ],
+    "categories": true,
+    "brands": true,
+    "collections": true,
+    "attributes": true,
+    "variants": true,
+    "comparison": true,
+    "retention": true
+  }
+}

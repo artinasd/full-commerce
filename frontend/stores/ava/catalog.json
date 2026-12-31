@@ -1,0 +1,94 @@
+[
+  {
+    "slug": "wave",
+    "name": "هدفون موج",
+    "brand": "آوا",
+    "tagline": "هدفون دورگوشی سبک برای استفاده روزمره.",
+    "description": "هدفون دورگوشی سبک برای استفاده روزمره.",
+    "accent": "#165dca",
+    "sort_order": 0,
+    "features": [
+      "باتری ۳۰ ساعته",
+      "شارژ سریع"
+    ],
+    "plans": [
+      {
+        "name": "مشکی",
+        "fulfillment": "physical",
+        "sku": "WAVE-1",
+        "duration_days": 1,
+        "price_irr": 32500000,
+        "price_usdt": "32.50"
+      }
+    ]
+  },
+  {
+    "slug": "pulse",
+    "name": "ایرباد پالس",
+    "brand": "آوا",
+    "tagline": "صدای شفاف و طراحی جمع‌وجور برای رفت‌وآمد.",
+    "description": "صدای شفاف و طراحی جمع‌وجور برای رفت‌وآمد.",
+    "accent": "#165dca",
+    "sort_order": 1,
+    "features": [
+      "کیس شارژ",
+      "بلوتوث ۵.۳"
+    ],
+    "plans": [
+      {
+        "name": "سرمه‌ای",
+        "fulfillment": "physical",
+        "sku": "PULSE-1",
+        "duration_days": 1,
+        "price_irr": 14500000,
+        "price_usdt": "14.50"
+      }
+    ]
+  },
+  {
+    "slug": "studio",
+    "name": "مانیتور استودیو",
+    "brand": "آوا",
+    "tagline": "اسپیکر رومیزی با صدای دقیق.",
+    "description": "اسپیکر رومیزی با صدای دقیق.",
+    "accent": "#165dca",
+    "sort_order": 2,
+    "features": [
+      "ورودی بالانس",
+      "ووفر ۵ اینچی"
+    ],
+    "plans": [
+      {
+        "name": "تکی",
+        "fulfillment": "physical",
+        "sku": "STUDIO-1",
+        "duration_days": 1,
+        "price_irr": 87000000,
+        "price_usdt": "87.00"
+      }
+    ]
+  },
+  {
+    "slug": "wireless",
+    "name": "هدفون آرک",
+    "brand": "آوا",
+    "tagline": "هدفون بی‌سیم با حذف نویز فعال.",
+    "description": "هدفون بی‌سیم با حذف نویز فعال.",
+    "accent": "#165dca",
+    "sort_order": 3,
+    "features": [
+      "شارژ تایپ سی",
+      "بالشتک نرم"
+    ],
+    "plans": [
+      {
+        "name": "مشکی",
+        "fulfillment": "physical",
+        "sku": "WIRELESS-1",
+        "duration_days": 1,
+        "price_irr": 58000000,
+        "price_usdt": "58.00"
+      }
+    ]
+  }
+]

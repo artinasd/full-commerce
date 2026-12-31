@@ -1,0 +1,134 @@
+{
+  "brands": {
+    "ماه": "mah",
+    "مدار": "madar",
+    "روشا": "rosha"
+  },
+  "categories": [
+    [
+      "clothing",
+      "پوشاک",
+      null
+    ],
+    [
+      "shirts",
+      "پیراهن و تی‌شرت",
+      "clothing"
+    ],
+    [
+      "electronics",
+      "کالای دیجیتال",
+      null
+    ],
+    [
+      "beauty",
+      "مراقبت از پوست",
+      null
+    ],
+    [
+      "digital",
+      "محصولات دانلودی",
+      null
+    ]
+  ],
+  "attributes": [
+    [
+      "material",
+      "جنس",
+      "select",
+      "",
+      [
+        "کتان",
+        "پنبه"
+      ],
+      "shirts",
+      true
+    ],
+    [
+      "washable",
+      "قابل شست‌وشو",
+      "boolean",
+      "",
+      [],
+      "shirts",
+      false
+    ],
+    [
+      "ram",
+      "رم",
+      "measurement",
+      "GB",
+      [],
+      "electronics",
+      false
+    ],
+    [
+      "display",
+      "اندازه نمایشگر",
+      "number",
+      "اینچ",
+      [],
+      "electronics",
+      false
+    ],
+    [
+      "warranty",
+      "ضمانت‌کننده",
+      "text",
+      "",
+      [],
+      "electronics",
+      false
+    ],
+    [
+      "skin",
+      "نوع پوست",
+      "multi",
+      "",
+      [
+        "خشک",
+        "چرب",
+        "معمولی",
+        "مختلط"
+      ],
+      "beauty",
+      true
+    ],
+    [
+      "volume",
+      "حجم",
+      "measurement",
+      "میلی‌لیتر",
+      [],
+      "beauty",
+      true
+    ],
+    [
+      "expiry",
+      "تاریخ انقضا",
+      "date",
+      "",
+      [],
+      "beauty",
+      false
+    ],
+    [
+      "color",
+      "رنگ",
+      "color",
+      "",
+      [],
+      "beauty",
+      false
+    ],
+    [
+      "author",
+      "نویسنده",
+      "text",
+      "",
+      [],
+      "digital",
+      false
+    ]
+  ]
+}

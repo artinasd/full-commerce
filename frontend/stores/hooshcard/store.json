@@ -1,0 +1,35 @@
+{
+  "name": "هوش کارت",
+  "locale": "fa-IR",
+  "direction": "rtl",
+  "timezone": "Asia/Tehran",
+  "currency": "TOMAN",
+  "url": "https://hoshcard.ir",
+  "logo": "/icon.svg",
+  "accent": "#0284c7",
+  "background": "#f2f2f7",
+  "contact": "support@hoshcard.ir",
+  "headline": "اکانت‌های هوش مصنوعی",
+  "description": "تحویل آنی اکانت و دسترسی به سفارش‌ها",
+  "terms": "قوانین و شرایط خرید",
+  "privacy": "سیاست حریم خصوصی",
+  "providers": [
+    "wallet",
+    "rial",
+    "crypto",
+    "bnpl"
+  ],
+  "features": [
+    "blog",
+    "referrals",
+    "promotions",
+    "renewals",
+    "otp",
+    "reviews",
+    "stockAlerts",
+    "telegram",
+    "sms",
+    "ai"
+  ],
+  "theme": "hooshcard"
+}

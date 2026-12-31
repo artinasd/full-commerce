@@ -1,0 +1,24 @@
+{
+  "theme": "mehr",
+  "name": "مِهر خانه",
+  "locale": "fa-IR",
+  "direction": "rtl",
+  "timezone": "Asia/Tehran",
+  "currency": "TOMAN",
+  "url": "https://mehr.example",
+  "logo": "/stores/mehr.webp",
+  "accent": "#583a2a",
+  "background": "#f3eadc",
+  "contact": "shop@mehr.example",
+  "headline": "انتخاب‌هایی برای هر روز",
+  "description": "از پوشاک کتان و پنبه تا مراقبت از پوست و کالاهای دیجیتال. انتخاب‌های مِهر خانه را با مشخصات کامل ببینید.",
+  "terms": "هزینه و روش ارسال هنگام ثبت سفارش نمایش داده می‌شود. برای درخواست مرجوعی با فروشگاه تماس بگیرید.",
+  "privacy": "نشانی و اطلاعات تماس برای پردازش و پیگیری سفارش استفاده می‌شود. ثبت آمار بازدید اختیاری است.",
+  "providers": ["rial", "wallet", "cod"],
+  "features": ["blog", "promotions", "reviews", "stockAlerts", "sms", "storefront", "customer_experience"],
+  "commerce": {
+    "retention": true,
+    "max_cart_units": 80,
+    "fulfillments": ["physical", "license", "download"]
+  }
+}

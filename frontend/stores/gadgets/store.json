@@ -1,0 +1,25 @@
+{
+  "name": "Flux Audio",
+  "locale": "en-US",
+  "direction": "ltr",
+  "timezone": "America/New_York",
+  "currency": "USDT",
+  "url": "https://gadgets.example",
+  "logo": "/stores/gadgets.svg",
+  "accent": "#2044c9",
+  "background": "#f6f7fa",
+  "contact": "hello@gadgets.example",
+  "headline": "Hear every detail.",
+  "description": "Wireless headphones, compact speakers and tools for your home studio.",
+  "terms": "Choose a delivery area in your cart for shipping, tax and returns. Digital passes start at payment. This demo ships no real parcels.",
+  "privacy": "We use contact and delivery details to fulfill orders and provide support. Keep the private order link safe.",
+  "providers": [
+    "crypto"
+  ],
+  "features": [
+    "renewals",
+    "reviews",
+    "stockAlerts"
+  ],
+  "theme": "gadgets"
+}

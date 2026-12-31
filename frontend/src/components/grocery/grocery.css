@@ -1,0 +1,51 @@
+.grocery-page {
+  display: grid;
+  gap: 1.25rem;
+  color: var(--color-ink, inherit);
+}
+.grocery-page .grocery-card {
+  display: grid;
+  gap: .75rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--shop-line, #908c8860);
+  border-radius: .75rem;
+}
+.grocery-page h1, .grocery-page h2, .grocery-page h3 { font-weight: 700; }
+.grocery-page h1 { font-size: 1.5rem; }
+.grocery-page h2 { font-size: 1.15rem; }
+.grocery-page form, .grocery-page fieldset, .grocery-page label {
+  display: grid;
+  gap: .5rem;
+  min-inline-size: 0;
+}
+.grocery-page fieldset {
+  padding: .8rem;
+  border: 1px solid var(--shop-line, #908c8860);
+  border-radius: .5rem;
+}
+.grocery-page input:not([type=checkbox]), .grocery-page select {
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: .4rem .6rem;
+  border: 1px solid var(--shop-line, #908c8890);
+  border-radius: .4rem;
+  background: var(--shop-surface, transparent);
+}
+.grocery-page .grocery-row {
+  display: grid;
+  align-items: end;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: .75rem;
+}
+.grocery-page .grocery-check { display: flex; align-items: center; gap: .5rem; }
+.grocery-page ul { margin: 0; padding-inline-start: 1.25rem; }
+.grocery-page button, .grocery-page .grocery-button {
+  align-self: end;
+  border: 1px solid var(--shop-line, #908c8890);
+  border-radius: .4rem;
+  min-block-size: 2.75rem;
+  padding: .45rem .8rem;
+  cursor: pointer;
+}
+.grocery-page button:disabled { opacity: .6; cursor: default; }
+.grocery-page [role=alert] { font-weight: 650; }

@@ -1,0 +1,25 @@
+{
+  "locale": "fa-IR",
+  "direction": "rtl",
+  "timezone": "Asia/Tehran",
+  "currency": "TOMAN",
+  "providers": [
+    "rial",
+    "wallet"
+  ],
+  "features": [
+    "reviews",
+    "stockAlerts"
+  ],
+  "terms": "هزینه ارسال در سبد خرید محاسبه می‌شود. از صفحه سفارش می‌توانید وضعیت ارسال را ببینید و تا ۱۴ روز پس از تحویل، درخواست مرجوعی ثبت کنید. این فروشگاه نمایشی است.",
+  "privacy": "از اطلاعات تماس و نشانی شما برای پیگیری و ارسال سفارش استفاده می‌شود. پیوند خصوصی سفارش را در اختیار دیگران قرار ندهید.",
+  "theme": "hooshcard",
+  "name": "آوا",
+  "headline": "صدا را با تمام جزئیات بشنوید",
+  "description": "هدفون، ایرباد و اسپیکر برای شنیدن موسیقی در خانه و مسیر.",
+  "accent": "#165dca",
+  "background": "#f2f2f7",
+  "contact": "hello@ava.example",
+  "url": "https://ava.example",
+  "logo": "/stores/ava.svg"
+}

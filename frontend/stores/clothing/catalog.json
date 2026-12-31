@@ -1,0 +1,167 @@
+[
+  {
+    "slug": "camel-coat",
+    "name": "پالتوی کمربنددار",
+    "brand": "تار و پود",
+    "tagline": "پالتوی شتری با یقه انگلیسی و کمربند جداشونده.",
+    "description": "پالتوی شتری با یقه انگلیسی و کمربند جداشونده.",
+    "accent": "#532f26",
+    "sort_order": 0,
+    "features": [
+      "ترکیب پشم و ویسکوز",
+      "دو جیب کناری",
+      "خشک‌شویی"
+    ],
+    "plans": [
+      {
+        "name": "S",
+        "fulfillment": "physical",
+        "sku": "CAMEL-COAT-1",
+        "duration_days": 1,
+        "price_irr": 34500000,
+        "price_usdt": "34.50"
+      },
+      {
+        "name": "M",
+        "fulfillment": "physical",
+        "sku": "CAMEL-COAT-2",
+        "duration_days": 1,
+        "price_irr": 34500000,
+        "price_usdt": "34.50"
+      },
+      {
+        "name": "L",
+        "fulfillment": "physical",
+        "sku": "CAMEL-COAT-3",
+        "duration_days": 1,
+        "price_irr": 34500000,
+        "price_usdt": "34.50"
+      },
+      {
+        "name": "XL",
+        "fulfillment": "physical",
+        "sku": "CAMEL-COAT-4",
+        "duration_days": 1,
+        "price_irr": 34500000,
+        "price_usdt": "34.50"
+      }
+    ]
+  },
+  {
+    "slug": "cream-knit",
+    "name": "بافت شیری",
+    "brand": "تار و پود",
+    "tagline": "بافت سبک با آستین بلند و فرم آزاد.",
+    "description": "بافت سبک با آستین بلند و فرم آزاد.",
+    "accent": "#532f26",
+    "sort_order": 1,
+    "features": [
+      "بافت پنبه‌ای",
+      "شست‌وشو با آب سرد"
+    ],
+    "plans": [
+      {
+        "name": "S",
+        "fulfillment": "physical",
+        "sku": "CREAM-KNIT-1",
+        "duration_days": 1,
+        "price_irr": 11900000,
+        "price_usdt": "11.90"
+      },
+      {
+        "name": "M",
+        "fulfillment": "physical",
+        "sku": "CREAM-KNIT-2",
+        "duration_days": 1,
+        "price_irr": 11900000,
+        "price_usdt": "11.90"
+      },
+      {
+        "name": "L",
+        "fulfillment": "physical",
+        "sku": "CREAM-KNIT-3",
+        "duration_days": 1,
+        "price_irr": 11900000,
+        "price_usdt": "11.90"
+      }
+    ]
+  },
+  {
+    "slug": "sky-trench",
+    "name": "بارانی آبی",
+    "brand": "تار و پود",
+    "tagline": "بارانی بلند با برش آزاد و سرآستین قابل تنظیم.",
+    "description": "بارانی بلند با برش آزاد و سرآستین قابل تنظیم.",
+    "accent": "#532f26",
+    "sort_order": 2,
+    "features": [
+      "آستر سبک",
+      "کمربند پارچه‌ای"
+    ],
+    "plans": [
+      {
+        "name": "S",
+        "fulfillment": "physical",
+        "sku": "SKY-TRENCH-1",
+        "duration_days": 1,
+        "price_irr": 28900000,
+        "price_usdt": "28.90"
+      },
+      {
+        "name": "M",
+        "fulfillment": "physical",
+        "sku": "SKY-TRENCH-2",
+        "duration_days": 1,
+        "price_irr": 28900000,
+        "price_usdt": "28.90"
+      },
+      {
+        "name": "L",
+        "fulfillment": "physical",
+        "sku": "SKY-TRENCH-3",
+        "duration_days": 1,
+        "price_irr": 28900000,
+        "price_usdt": "28.90"
+      }
+    ]
+  },
+  {
+    "slug": "biker",
+    "name": "کت مشکی",
+    "brand": "تار و پود",
+    "tagline": "کت کوتاه با یقه برگردان و زیپ فلزی.",
+    "description": "کت کوتاه با یقه برگردان و زیپ فلزی.",
+    "accent": "#532f26",
+    "sort_order": 3,
+    "features": [
+      "چرم مصنوعی",
+      "آستر پارچه‌ای"
+    ],
+    "plans": [
+      {
+        "name": "M",
+        "fulfillment": "physical",
+        "sku": "BIKER-1",
+        "duration_days": 1,
+        "price_irr": 23800000,
+        "price_usdt": "23.80"
+      },
+      {
+        "name": "L",
+        "fulfillment": "physical",
+        "sku": "BIKER-2",
+        "duration_days": 1,
+        "price_irr": 23800000,
+        "price_usdt": "23.80"
+      },
+      {
+        "name": "XL",
+        "fulfillment": "physical",
+        "sku": "BIKER-3",
+        "duration_days": 1,
+        "price_irr": 23800000,
+        "price_usdt": "23.80"
+      }
+    ]
+  }
+]

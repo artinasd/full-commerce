@@ -1,0 +1,7 @@
+{
+  "linen-shirt": [
+    {"url":"/stores/photos/8.jpg","alt":"پوشاک آبی","skus":["LIN-0-S","LIN-0-M","LIN-0-L"]},
+    {"url":"/stores/photos/12.jpg","alt":"پوشاک کرم","skus":["LIN-1-S","LIN-1-M","LIN-1-L"]}
+  ],
+  "cotton-shirt": "/stores/photos/20.jpg"
+}

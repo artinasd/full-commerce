@@ -1,0 +1,360 @@
+[
+  {
+    "slug": "linen-shirt",
+    "name": "پیراهن کتان",
+    "brand": "ماه",
+    "description": "پیراهن آستین بلند؛ با برش آزاد و یقهٔ کلاسیک برای استفادهٔ روزمره.",
+    "tagline": "پیراهن آستین بلند",
+    "accent": "#175745",
+    "sort_order": 0,
+    "plans": [
+      {
+        "sku": "LIN-0-S",
+        "name": "آبی · S",
+        "fulfillment": "physical",
+        "duration_days": 0,
+        "price_irr": 12800000,
+        "weight_g": 280,
+        "options": {
+          "رنگ": "آبی",
+          "سایز": "S"
+        },
+        "swatches": {
+          "رنگ": "#5982aa"
+        },
+        "compare_at_price_irr": 15900000,
+        "cost_irr": 8700000,
+        "dimensions_mm": [
+          330,
+          260,
+          45
+        ],
+        "stock": 5
+      },
+      {
+        "sku": "LIN-0-M",
+        "name": "آبی · M",
+        "fulfillment": "physical",
+        "duration_days": 0,
+        "price_irr": 12900000,
+        "weight_g": 280,
+        "options": {
+          "رنگ": "آبی",
+          "سایز": "M"
+        },
+        "swatches": {
+          "رنگ": "#5982aa"
+        },
+        "compare_at_price_irr": 15900000,
+        "cost_irr": 8700000,
+        "dimensions_mm": [
+          330,
+          260,
+          45
+        ],
+        "stock": 5
+      },
+      {
+        "sku": "LIN-0-L",
+        "name": "آبی · L",
+        "fulfillment": "physical",
+        "duration_days": 0,
+        "price_irr": 13000000,
+        "weight_g": 280,
+        "options": {
+          "رنگ": "آبی",
+          "سایز": "L"
+        },
+        "swatches": {
+          "رنگ": "#5982aa"
+        },
+        "compare_at_price_irr": 15900000,
+        "cost_irr": 8700000,
+        "dimensions_mm": [
+          330,
+          260,
+          45
+        ],
+        "stock": 5
+      },
+      {
+        "sku": "LIN-1-S",
+        "name": "کرم · S",
+        "fulfillment": "physical",
+        "duration_days": 0,
+        "price_irr": 13700000,
+        "weight_g": 280,
+        "options": {
+          "رنگ": "کرم",
+          "سایز": "S"
+        },
+        "swatches": {
+          "رنگ": "#e1cfad"
+        },
+        "compare_at_price_irr": 15900000,
+        "cost_irr": 8700000,
+        "dimensions_mm": [
+          330,
+          260,
+          45
+        ],
+        "stock": 5
+      },
+      {
+        "sku": "LIN-1-M",
+        "name": "کرم · M",
+        "fulfillment": "physical",
+        "duration_days": 0,
+        "price_irr": 13800000,
+        "weight_g": 280,
+        "options": {
+          "رنگ": "کرم",
+          "سایز": "M"
+        },
+        "swatches": {
+          "رنگ": "#e1cfad"
+        },
+        "compare_at_price_irr": 15900000,
+        "cost_irr": 8700000,
+        "dimensions_mm": [
+          330,
+          260,
+          45
+        ],
+        "stock": 5
+      },
+      {
+        "sku": "LIN-1-L",
+        "name": "کرم · L",
+        "fulfillment": "physical",
+        "duration_days": 0,
+        "price_irr": 13900000,
+        "weight_g": 280,
+        "options": {
+          "رنگ": "کرم",
+          "سایز": "L"
+        },
+        "swatches": {
+          "رنگ": "#e1cfad"
+        },
+        "compare_at_price_irr": 15900000,
+        "cost_irr": 8700000,
+        "dimensions_mm": [
+          330,
+          260,
+          45
+        ],
+        "stock": 0
+      }
+    ],
+    "categories": [
+      "shirts"
+    ],
+    "specs": {
+      "material": "کتان",
+      "washable": "true"
+    },
+    "featured": true
+  },
+  {
+    "slug": "cotton-shirt",
+    "name": "تی‌شرت نخی",
+    "brand": "ماه",
+    "description": "تی‌شرت پنبه‌ای سبک؛ مناسب هوای گرم با یقهٔ گرد.",
+    "tagline": "تی‌شرت پنبه‌ای سبک",
+    "accent": "#175745",
+    "sort_order": 1,
+    "plans": [
+      {
+        "sku": "COT-S",
+        "name": "S",
+        "fulfillment": "physical",
+        "duration_days": 0,
+        "price_irr": 6900000,
+        "weight_g": 160,
+        "options": {
+          "سایز": "S"
+        }
+      },
+      {
+        "sku": "COT-M",
+        "name": "M",
+        "fulfillment": "physical",
+        "duration_days": 0,
+        "price_irr": 6900000,
+        "weight_g": 160,
+        "options": {
+          "سایز": "M"
+        }
+      },
+      {
+        "sku": "COT-L",
+        "name": "L",
+        "fulfillment": "physical",
+        "duration_days": 0,
+        "price_irr": 6900000,
+        "weight_g": 160,
+        "options": {
+          "سایز": "L"
+        }
+      }
+    ],
+    "categories": [
+      "shirts"
+    ],
+    "specs": {
+      "material": "پنبه",
+      "washable": "true"
+    },
+    "featured": false
+  },
+  {
+    "slug": "studio-tablet",
+    "name": "تبلت استودیو",
+    "brand": "مدار",
+    "description": "تبلت ۱۱ اینچی؛ نمایشگر مات، قلم حساس به فشار و بلندگوی استریو.",
+    "tagline": "تبلت ۱۱ اینچی",
+    "accent": "#175745",
+    "sort_order": 2,
+    "plans": [
+      {
+        "sku": "ST-128-12",
+        "name": "128 GB · 12 ماه",
+        "fulfillment": "physical",
+        "duration_days": 0,
+        "price_irr": 326000000,
+        "weight_g": 498,
+        "options": {
+          "حافظه": "128 GB",
+          "گارانتی": "12 ماه"
+        },
+        "dimensions_mm": [
+          249,
+          170,
+          7
+        ]
+      },
+      {
+        "sku": "ST-128-18",
+        "name": "128 GB · 18 ماه",
+        "fulfillment": "physical",
+        "duration_days": 0,
+        "price_irr": 340000000,
+        "weight_g": 498,
+        "options": {
+          "حافظه": "128 GB",
+          "گارانتی": "18 ماه"
+        },
+        "dimensions_mm": [
+          249,
+          170,
+          7
+        ]
+      },
+      {
+        "sku": "ST-256-12",
+        "name": "256 GB · 12 ماه",
+        "fulfillment": "physical",
+        "duration_days": 0,
+        "price_irr": 369000000,
+        "weight_g": 498,
+        "options": {
+          "حافظه": "256 GB",
+          "گارانتی": "12 ماه"
+        },
+        "dimensions_mm": [
+          249,
+          170,
+          7
+        ]
+      },
+      {
+        "sku": "ST-256-18",
+        "name": "256 GB · 18 ماه",
+        "fulfillment": "physical",
+        "duration_days": 0,
+        "price_irr": 383000000,
+        "weight_g": 498,
+        "options": {
+          "حافظه": "256 GB",
+          "گارانتی": "18 ماه"
+        },
+        "dimensions_mm": [
+          249,
+          170,
+          7
+        ]
+      }
+    ],
+    "categories": [
+      "electronics"
+    ],
+    "specs": {
+      "ram": "۸",
+      "display": "11",
+      "warranty": "مدار"
+    },
+    "featured": true
+  },
+  {
+    "slug": "serum",
+    "name": "سرم آبرسان",
+    "brand": "روشا",
+    "description": "سرم سبک روزانه؛ بدون عطر با پمپ محافظ و بطری شیشه‌ای.",
+    "tagline": "سرم سبک روزانه",
+    "accent": "#175745",
+    "sort_order": 3,
+    "plans": [
+      {
+        "sku": "SER-30",
+        "name": "استاندارد",
+        "fulfillment": "physical",
+        "duration_days": 0,
+        "price_irr": 4870000,
+        "weight_g": 95,
+        "options": {},
+        "barcode": "6260000100823"
+      }
+    ],
+    "categories": [
+      "beauty"
+    ],
+    "specs": {
+      "skin": [
+        "خشک",
+        "معمولی"
+      ],
+      "volume": "30",
+      "expiry": "2028-08-01",
+      "color": "#f2dfb6"
+    },
+    "featured": false
+  },
+  {
+    "slug": "guide",
+    "name": "راهنمای خرید",
+    "brand": "مدار",
+    "description": "راهنمای متنی انتخاب تبلت؛ به همراه چک‌لیست بررسی دستگاه.",
+    "tagline": "راهنمای متنی انتخاب تبلت",
+    "accent": "#175745",
+    "sort_order": 4,
+    "plans": [
+      {
+        "sku": "GUIDE-TXT",
+        "name": "نسخه متنی",
+        "price_irr": 250000,
+        "fulfillment": "download",
+        "duration_days": 365,
+        "demo_text": "اندازهٔ نمایشگر، حافظه، وزن، شرایط ضمانت و سازگاری قلم را بررسی کنید."
+      }
+    ],
+    "categories": [
+      "digital",
+      "electronics"
+    ],
+    "specs": {
+      "author": "گروه مدار"
+    },
+    "featured": false
+  }
+]

@@ -1,0 +1,119 @@
+[
+  {
+    "slug": "chatgpt-plus",
+    "name": "ChatGPT Plus",
+    "brand": "OpenAI",
+    "tagline": "دسترسی کامل به جدیدترین مدل‌های OpenAI",
+    "description": "اکانت شخصی ChatGPT Plus با دسترسی به مدل‌های پیشرفته، ابزارهای تحلیل داده و تولید تصویر. تحویل آنی همراه با گارانتی تعویض.",
+    "features": [
+      "دسترسی به GPT-5 و مدل‌های استدلالی",
+      "تولید تصویر و تحلیل فایل",
+      "حالت صوتی پیشرفته",
+      "گارانتی تعویض ۳۰ روزه"
+    ],
+    "accent": "#10A37F",
+    "sort_order": 1,
+    "plans": [
+      {
+        "name": "یک ماهه",
+        "duration_days": 30,
+        "price_irr": 690000,
+        "price_usdt": "12.90",
+        "compare_at_price_irr": 790000
+      },
+      {
+        "name": "سه ماهه",
+        "duration_days": 90,
+        "price_irr": 1890000,
+        "price_usdt": "34.90",
+        "compare_at_price_irr": 2190000
+      }
+    ]
+  },
+  {
+    "slug": "claude-pro",
+    "name": "Claude Pro",
+    "brand": "Anthropic",
+    "tagline": "دستیار نوشتن و کدنویسی با بالاترین کیفیت",
+    "description": "اکانت Claude Pro با دسترسی به مدل‌های Opus و Sonnet، پروژه‌های نامحدود و محدودیت پیام بالاتر. مناسب نویسندگان و برنامه‌نویسان.",
+    "features": [
+      "دسترسی به Claude Opus و Sonnet",
+      "پروژه‌ها و دانش‌نامه شخصی",
+      "محدودیت مصرف ۵ برابری",
+      "گارانتی تعویض ۳۰ روزه"
+    ],
+    "accent": "#D97757",
+    "sort_order": 2,
+    "plans": [
+      {
+        "name": "یک ماهه",
+        "duration_days": 30,
+        "price_irr": 640000,
+        "price_usdt": "11.90",
+        "compare_at_price_irr": 720000
+      },
+      {
+        "name": "سه ماهه",
+        "duration_days": 90,
+        "price_irr": 1750000,
+        "price_usdt": "32.50",
+        "compare_at_price_irr": 1990000
+      }
+    ]
+  },
+  {
+    "slug": "cursor-pro",
+    "name": "Cursor Pro",
+    "brand": "Anysphere",
+    "tagline": "ادیتور کدنویسی هوشمند با Agent قدرتمند",
+    "description": "اکانت Cursor Pro با دسترسی به مدل‌های پیشرفته، Agent mode و درخواست‌های نامحدود. سرعت توسعه شما را چند برابر می‌کند.",
+    "features": [
+      "Agent mode و Composer",
+      "دسترسی به مدل‌های Frontier",
+      "درخواست‌های نامحدود",
+      "گارانتی تعویض ۳۰ روزه"
+    ],
+    "accent": "#7C3AED",
+    "sort_order": 3,
+    "plans": [
+      {
+        "name": "یک ماهه",
+        "duration_days": 30,
+        "price_irr": 590000,
+        "price_usdt": "10.90",
+        "compare_at_price_irr": 690000
+      },
+      {
+        "name": "سه ماهه",
+        "duration_days": 90,
+        "price_irr": 1590000,
+        "price_usdt": "29.90",
+        "compare_at_price_irr": 1890000
+      }
+    ]
+  },
+  {
+    "slug": "perplexity-pro",
+    "name": "Perplexity Pro",
+    "brand": "Perplexity",
+    "tagline": "موتور جستجوی هوش مصنوعی با پاسخ‌های مستند",
+    "description": "اکانت Perplexity Pro با جستجوی نامحدود، انتخاب مدل‌های پیشرفته و تحلیل فایل. برای پژوهش و تحقیق سریع.",
+    "features": [
+      "جستجوی Pro نامحدود",
+      "دسترسی به مدل‌های متعدد",
+      "تحلیل فایل و تصویر",
+      "گارانتی تعویض ۳۰ روزه"
+    ],
+    "accent": "#22B8CF",
+    "sort_order": 4,
+    "plans": [
+      {
+        "name": "یک ماهه",
+        "duration_days": 30,
+        "price_irr": 390000,
+        "price_usdt": "7.50",
+        "compare_at_price_irr": 450000
+      }
+    ]
+  }
+]

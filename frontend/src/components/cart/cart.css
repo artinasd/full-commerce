@@ -1,0 +1,41 @@
+.bag-link,.cart-actions,.cart-actions button,.commerce .cart-buy,.cart-between{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.bag-link{min-width:44px;min-height:44px;justify-content:center;gap:5px}
+.bag-link strong{font-size:.875rem}
+.cart-actions{margin-top:14px}
+.cart-actions button.cart-add{flex:1;background:transparent;color:inherit;border:1px solid currentColor}
+.cart-actions a,.commerce a:not(.cart-buy){text-decoration:underline;text-underline-offset:4px}
+.commerce,.refund-list,.cart-actions{overflow-wrap:anywhere;white-space:normal;--buy:var(--brand,#075b96)}
+.commerce.classic-commerce{max-width:1100px;margin:auto;padding:132px 5% 140px;color:var(--ink)}
+.commerce h1{font-size:clamp(2rem,4vw,3rem);font-weight:700;margin-bottom:20px}
+.basket-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:clamp(20px,4vw,64px);align-items:start;margin:28px 0}
+.cart-row{display:grid;gap:12px;padding:24px 0;border-top:1px solid var(--line,#87949d66)}
+.cart-between{justify-content:space-between}
+.cart-summary,.refund-list form{display:grid;gap:16px}
+.cart-summary{background:var(--card-bg,#ffffffbf);border:1px solid var(--line,#87949d66);padding:clamp(18px,3vw,34px);border-radius:20px}
+.merchant .cart-summary{background:#ffffffbf}
+.commerce button,.cart-actions button,.commerce .cart-buy,.refund-list button{cursor:pointer;min-height:44px;padding:10px 18px;font-weight:650;justify-content:center;border-radius:12px;background:var(--buy);color:white}
+.commerce button:disabled,.refund-list button:disabled{opacity:.55;cursor:default}
+.commerce button.cart-secondary{color:inherit;text-decoration:underline;background:transparent}
+.commerce .cart-between label{display:flex;gap:10px;align-items:center}
+.commerce select,.refund-list input:not([type=checkbox]){min-height:44px;border:1px solid #87949db3;border-radius:10px;padding:7px 12px;color:#192922;background:white}
+.cart-summary select,.refund-list input:not([type=checkbox]){display:block;width:100%;margin-top:6px}
+.commerce .cart-between select{width:auto;min-width:76px}
+.commerce .cart-between input[type=number]{width:6em;min-height:44px;padding-inline:12px;border:1px solid var(--line,var(--separator-strong));border-radius:var(--r-xs,10px)}
+.commerce .cart-between label{white-space:nowrap;flex-shrink:0}
+.commerce [role=alert],.refund-list [role=alert]{color:var(--rose,#ac3030)}
+.refund-list{min-width:190px;margin-block:12px}
+.refund-list summary{cursor:pointer}
+.refund-list>div{border-top:1px solid #87949d66;padding-block:16px}
+.refund-list form{margin-top:14px}
+.refund-list form label:has(input[type=checkbox]){display:flex;align-items:center;gap:10px}
+.refund-list input[type=checkbox]{width:20px;min-height:20px;flex:none}
+@media(max-width:740px){.basket-grid{grid-template-columns:minmax(0,1fr)}.commerce.classic-commerce{padding-top:105px}}
+
+.address-fields,.shipment-action,.shipping-details{display:grid;min-width:0;gap:14px}
+.address-fields{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:24px}
+.address-fields legend{font-weight:700;font-size:1.2rem;padding-inline-end:12px}
+.address-fields .wide{grid-column:1/-1}
+.commerce .address-fields input,.commerce .address-fields select,.commerce .shipment-action input{display:block;min-width:0;width:100%;margin-top:6px;min-height:44px;background:white;color:#192922;padding:8px 10px;border:1px solid #87949db3;border-radius:10px}
+.shipping-details{gap:5px;padding-bottom:14px;border-bottom:1px solid #87949d66}
+.shipment-action{border-top:1px solid #87949d66;padding-top:16px}
+@media(max-width:540px){.address-fields{grid-template-columns:minmax(0,1fr)}}

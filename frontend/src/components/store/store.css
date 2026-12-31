@@ -1,0 +1,49 @@
+.merchant {
+  --line: color-mix(in srgb, var(--brand) 18%, transparent);
+  color: var(--shop-ink, #15181f);
+  background: var(--paper);
+  min-height: 100dvh;
+  font: 16px/1.6 system-ui, sans-serif;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+[dir=rtl] .merchant {font-family: var(--font-vazirmatn), sans-serif}
+.merchant :is(main,header,footer) {width:min(1140px, 91%); margin-inline:auto}
+.merchant main {padding-block:clamp(32px,6vw,76px);flex:1}
+.merchant :is(nav,header,footer,.row,.merchant-logo) {display:flex;align-items:center;gap:14px 24px;flex-wrap:wrap}
+.merchant :is(header,footer) {padding:24px 0;justify-content:space-between;font-size:15px}
+.merchant header {border-bottom:1px solid var(--line)}
+.merchant footer {border-top:1px solid var(--line)}
+.merchant .merchant-logo {gap:12px;font-size:21px;font-weight:750;letter-spacing:-.03em}
+.merchant a:not(.tile,.action):hover {text-decoration:underline;text-underline-offset:5px}
+.merchant :is(h1,h2,h3) {font-family:inherit;font-weight:700;line-height:1.15;letter-spacing:-.025em}
+.merchant h1 {font-size:clamp(2rem,4vw,3.8rem); margin-block:0 24px}
+.merchant h2 {font-size:1.55rem;margin:0 0 16px}
+.merchant h3 {font-size:1.12rem}
+.merchant p {max-width:68ch;white-space:pre-line}
+.merchant .split {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(24px,6vw,74px);align-items:start}
+.merchant .stack {display:flex;flex-direction:column;gap:17px}
+.merchant .box {display:block;border:1px solid var(--line);border-radius:20px;padding:clamp(20px,3vw,32px);background:#ffffffc9}
+.merchant .box.stack {display:flex}
+.merchant .narrow {max-width:470px;margin:auto}
+.merchant :is(button,.action) {display:inline-flex;justify-content:center;align-items:center;min-height:44px;background:var(--brand);color:white;padding:10px 20px;font:inherit;font-weight:650;border-radius:12px;border:0;cursor:pointer}
+.merchant :is(button,.action):hover {filter:brightness(.91)}
+.merchant button:disabled {opacity:.55;cursor:wait}
+.merchant button.plain {color:var(--brand);background:transparent;padding:0;text-decoration:underline;text-underline-offset:4px}
+.merchant label {display:grid;gap:5px;font-weight:600}
+.merchant :is(input,textarea,select) {width:100%;min-width:0;min-height:46px;color:var(--shop-ink,#15181f);background:white;border:1px solid #acb8ae;padding:10px 12px;border-radius:10px;font:inherit;font-weight:400}
+.merchant :focus-visible {outline:3px solid var(--brand);outline-offset:3px}
+.merchant :is(hr,details) {border:0;border-top:1px solid var(--line);padding-top:16px}
+.merchant details summary {font-weight:650;cursor:pointer}
+.merchant details[open] summary {margin-bottom:14px}
+.merchant [role=alert] {color:#962b22}
+.merchant [role=status] {color:var(--brand)}
+.merchant .eyebrow {color:var(--brand);font-size:.92rem;font-weight:700}
+.merchant .row {justify-content:space-between}
+.merchant .row + .row {padding-top:16px;border-top:1px solid var(--line)}
+@media(max-width:720px) {
+  .merchant .split {grid-template-columns:1fr}
+  .merchant nav {gap:10px 18px;font-size:14px}
+  .merchant header {padding-block:16px;gap:10px}
+}

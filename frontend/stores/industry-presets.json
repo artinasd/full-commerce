@@ -1,0 +1,108 @@
+{
+  "handmade": {
+    "name":"خانهٔ دست‌ساز", "headline":"ساخته‌شده برای شما", "description":"سفال و دست‌سازهٔ سفارشی با انتخاب لعاب و پیام هدیه.",
+    "industries":["craft"], "fulfillments":["physical"], "category":["handmade","دست‌سازه"],
+    "attributes":[["material","جنس","text","",[],true],["diameter","قطر","measurement","سانتی‌متر",[],false]],
+    "catalog":[{"slug":"ceramic-mug","name":"ماگ سفالی چرخ‌ساز","description":"ماگ لعاب‌کاری شده با دستهٔ پهن و گنجایش ۳۲۰ میلی‌لیتر.",
+      "specs":{"material":"سفال","diameter":"9"},
+      "industry_details":{"industry":"craft","lead_days":5,"customization":[{"key":"glaze","label":"لعاب","kind":"choice","required":true,"choices":[{"value":"cream","label":"شیری"},{"value":"indigo","label":"لاجوردی","surcharge_irr":350000}]},{"key":"gift-note","label":"پیام هدیه","kind":"text","instructions":"حداکثر ۱۶۰ نویسه"}]},
+      "plans":[{"name":"۳۲۰ میلی‌لیتر","price_irr":4250000,"cost_irr":2300000,"stock":8,"weight_g":480,"dimensions_mm":[125,90,105]}]}]
+  },
+  "cosmetics": {
+    "name":"رویش پوست", "headline":"مراقبت روزانهٔ پوست", "description":"محصولات مراقبت با ترکیبات، شیوهٔ مصرف و رهگیری بچ.",
+    "industries":["cosmetics"], "fulfillments":["physical"], "category":["skincare","مراقبت پوست"],
+    "attributes":[["skin-type","نوع پوست","multi","",["خشک","چرب","مختلط","حساس"],true],["skin-concern","نیاز پوست","multi","",["خشکی","پاک‌سازی","چربی"],true],["volume","حجم","measurement","میلی‌لیتر",[],false]],
+    "catalog":[{"slug":"daily-hydration","name":"ژل آبرسان روزانه","description":"بافت ژلی سبک برای استفاده پس از پاک‌سازی.","specs":{"skin-type":["خشک","مختلط"],"skin-concern":["خشکی"],"volume":"50"},
+      "industry_details":{"industry":"cosmetics","ingredients":"آب، گلیسیرین، پانتنول","usage":"صبح یا شب روی پوست تمیز استفاده شود.","warnings":["برای مصرف خارجی","از تماس مستقیم با چشم خودداری کنید"],"relationships":[{"target_sku":"GENTLE-CLEANSER-1","kind":"routine"}]},
+      "plans":[{"name":"۵۰ میلی‌لیتر","price_irr":3720000,"stock":16,"tracked_stock":{"batch":"HYD-410","shelf_life_days":180}},{"name":"تیوب مسافرتی","price_irr":1610000,"stock":9,"tracked_stock":{"batch":"HYD-TR22","shelf_life_days":100}}]},
+      {"slug":"gentle-cleanser","name":"پاک‌کنندهٔ ملایم","description":"پاک‌کنندهٔ بدون عطر برای شست‌وشوی روزانه.","specs":{"skin-type":["مختلط","حساس"],"skin-concern":["پاک‌سازی"],"volume":"100"},"industry_details":{"industry":"cosmetics","ingredients":"آب، گلیسیرین، کوکوگلوکوزید"},"plans":[{"name":"۱۰۰ میلی‌لیتر","price_irr":3850000,"stock":12,"tracked_stock":{"batch":"CL-92","shelf_life_days":260}}]}]
+  },
+  "jewelry": {
+    "name":"نقره‌کار", "headline":"زیورهای شخصی", "description":"زیور نقره با انتخاب اندازه و حکاکی.",
+    "industries":["craft"], "fulfillments":["physical"], "category":["jewelry","زیورآلات"],
+    "attributes":[["material","جنس و عیار","text","",[],true],["weight","وزن خالص","measurement","گرم",[],false],["length","طول","measurement","سانتی‌متر",[],false]],
+    "catalog":[{"slug":"silver-bar","name":"گردنبند پلاک نقره","description":"پلاک سادهٔ نقره برای حک نام یا تاریخ.","specs":{"material":"نقره ۹۲۵","weight":"5.4","length":"45"},
+      "industry_details":{"industry":"craft","lead_days":4,"customization":[{"key":"engraving","label":"متن حکاکی","kind":"text","instructions":"نام یا تاریخ را با ترتیب دلخواه وارد کنید.","text_surcharge_irr":900000}]},
+      "plans":[{"name":"زنجیر ۴۵ سانتی‌متر","price_irr":21900000,"stock":6,"weight_g":45,"dimensions_mm":[100,75,25],"options":{"طول":"۴۵"}},{"name":"زنجیر ۵۵ سانتی‌متر","price_irr":24400000,"stock":4,"weight_g":50,"dimensions_mm":[100,75,25],"options":{"طول":"۵۵"}}]}]
+  },
+  "boutique": {
+    "name":"بوتیک سپیدار", "headline":"پوشاک روزمره", "description":"پوشاک با راهنمای تن‌خور، اندازه و رنگ.", "theme":"clothing",
+    "industries":["fashion"], "fulfillments":["physical"], "category":["tops","بالاتنه"], "collection":"پوشاک روزمره",
+    "photos":{"linen-shirt":[{"url":"/stores/photos/8.jpg","alt":"پیراهن آبی","skus":["LINEN-SHIRT-1","LINEN-SHIRT-2"]},{"url":"/stores/photos/12.jpg","alt":"پیراهن کرم","skus":["LINEN-SHIRT-3"]}]},
+    "attributes":[["material","جنس پارچه","select","",["پنبه","کتان"],true],["fit","نوع تن‌خور","text","",[],false]],
+    "catalog":[{"slug":"linen-shirt","name":"پیراهن یقه‌دار کتانی","description":"پیراهن با تن‌خور آزاد و سرآستین دکمه‌دار.","specs":{"material":"کتان","fit":"آزاد"},
+      "industry_details":{"industry":"fashion","fit_guide":"اندازه‌ها روی لباس در حالت صاف اندازه‌گیری شده‌اند.","sizes":[{"size":"M","measurements_cm":{"دور سینه":98,"قد لباس":68}},{"size":"L","measurements_cm":{"دور سینه":106,"قد لباس":71}}]},
+      "plans":[{"name":"آبی M","price_irr":12400000,"stock":8,"options":{"رنگ":"آبی","اندازه":"M"},"swatches":{"رنگ":"#587897"}},{"name":"آبی L","price_irr":12400000,"stock":0,"options":{"رنگ":"آبی","اندازه":"L"},"swatches":{"رنگ":"#587897"}},{"name":"کرم L","price_irr":12400000,"stock":7,"options":{"رنگ":"کرم","اندازه":"L"},"swatches":{"رنگ":"#d5bb94"}}]}]
+  },
+  "books": {
+    "name":"کتاب‌فروشی کاغذ", "headline":"کتاب و نوشت‌افزار", "description":"پیدا کردن عنوان بر اساس نویسنده، ناشر، شابک و قالب.",
+    "industries":["books"], "fulfillments":["physical"], "category":["books","کتاب"], "subcategories":[["stationery","نوشت‌افزار",null]],
+    "attributes":[["isbn","شابک","text","",[],false],["author","نویسنده","text","",[],true],["publisher","ناشر","text","",[],false],["translator","مترجم","text","",[],false],["edition","نوبت چاپ","number","",[],false],["publication-date","تاریخ انتشار","date","",[],false],["language","زبان","select","",["فارسی","انگلیسی"],true],["pages","صفحه","number","",[],false],["format","قالب","select","",["رقعی","جیبی","وزیری"],false],["series","مجموعه","text","",[],false]],
+    "catalog":[{"slug":"urban-watercolor","name":"آبرنگ در شهر","description":"دفتر تمرین طراحی و رنگ‌گذاری در شهر. عنوان نمایشی.","specs":{"isbn":"9786000001018","author":"مانا فرهمند","publisher":"نشر آزمایشی کاغذ","translator":"سارا فراهانی","edition":"2","publication-date":"2025-06-15","language":"فارسی","pages":"156","format":"رقعی","series":"کارگاه تصویر"},
+      "industry_details":{"industry":"books","relationships":[{"target_sku":"FIELD-SKETCH-1","kind":"series"}]},
+      "plans":[{"name":"چاپ کاغذی","price_irr":3180000,"stock":25,"weight_g":350,"dimensions_mm":[210,145,14]}]},
+      {"slug":"field-sketch","name":"طراحی در سفر","description":"تمرین‌های تصویری برای سفر. عنوان نمایشی.","specs":{"author":"مانا فرهمند","publisher":"نشر آزمایشی کاغذ","language":"فارسی","format":"جیبی","series":"کارگاه تصویر"},"plans":[{"name":"چاپ جیبی","price_irr":2630000,"stock":18,"weight_g":220}]},
+      {"slug":"drawing-notebook","name":"دفتر طراحی کاهی","description":"دفتر نقطه‌ای با کاغذ بازیافتی و صحافی دوختی.","categories":["stationery"],"plans":[{"name":"A5","price_irr":1690000,"stock":28,"weight_g":160},{"name":"A4","price_irr":2980000,"stock":16,"weight_g":280}]}]
+  },
+  "license-keys": {
+    "name":"بازار کد", "headline":"کلید مجوز و کد هدیه", "description":"کدهای دیجیتال نمایشی با تحویل پس از پرداخت.", "features":["storefront"],
+    "industries":["digital"], "fulfillments":["license"], "category":["codes","کدهای دیجیتال"],
+    "catalog":[{"slug":"design-license","name":"مجوز نرم‌افزار طراحی","description":"کلید نمایشی برای تمرین تحویل یک‌بارهٔ مجوز.","plans":[{"name":"یک دستگاه","price_irr":8700000,"digital_access_days":180}]},
+      {"slug":"design-gift-code","name":"کد هدیهٔ کارگاه طراحی","description":"کد نمایشی قابل هدیه. هیچ اعتباری خارج از محیط توسعه ندارد.","plans":[{"name":"کد هدیه","price_irr":5500000,"digital_access_days":90,"gift_code":true}]}]
+  },
+  "digital-accounts": {
+    "name":"حساب دیجیتال", "headline":"تحویل حساب آزمایشی", "description":"تمرین خرید و بازیابی حساب بدون ارائهٔ سرویس ثالث.", "features":["storefront","otp","renewals"],
+    "industries":["digital"], "fulfillments":["account"], "category":["accounts","حساب‌ها"],
+    "catalog":[{"slug":"demo-creative-account","name":"حساب آزمایشی کارگاه","description":"حساب نمایشی با رمز یک‌بارمصرف و دو دورهٔ عضویت.","plans":[{"name":"یک ماهه","price_irr":6900000,"duration_days":30},{"name":"سه ماهه","price_irr":17200000,"duration_days":90}]}]
+  },
+  "mobile-accessories": {
+    "name":"قاب و کابل", "headline":"لوازم جانبی سازگار", "description":"انتخاب قاب و شارژر بر اساس دستگاه و نوع اتصال.",
+    "industries":["electronics"], "fulfillments":["physical"], "category":["mobile-accessories","لوازم همراه"],
+    "attributes":[["connector","نوع اتصال","select","",["USB-C","Lightning"],false],["device-family","دستگاه سازگار","text","",[],true],["wattage","توان","measurement","وات",[],false]],
+    "catalog":[{"slug":"type-c-charger","name":"شارژر همراه ۳۰ وات","description":"شارژر کوچک با درگاه USB-C.","specs":{"connector":"USB-C","device-family":"تبلت مدار ۱۰","wattage":"30"},"industry_details":{"industry":"electronics","warranty":{"TYPE-C-CHARGER-1":{"provider":"خدمات قاب و کابل","days":365}},"relationships":[{"target_sku":"BRAIDED-CABLE-1","kind":"compatible"}]},"plans":[{"name":"مشکی","price_irr":13700000,"stock":11,"tracked_stock":{"serial_prefix":"CC30"}}]},
+      {"slug":"braided-cable","name":"کابل روکش‌بافته","description":"کابل یک متری USB-C.","specs":{"connector":"USB-C","device-family":"تبلت مدار ۱۰"},"plans":[{"name":"۱ متر","price_irr":4110000,"stock":30,"weight_g":70}]}]
+  },
+  "furniture": {
+    "name":"کارگاه چوب سپید", "headline":"مبلمان ساخت سفارشی", "description":"انتخاب روکش، اندازه، نصب و استعلام ارسال حجمی.",
+    "industries":["furniture"], "fulfillments":["physical"], "category":["furniture","مبلمان"],
+    "attributes":[["material","جنس بدنه","text","",[],true],["fabric","روکش","select","",["کتان","مخمل"],true],["width","عرض","measurement","سانتی‌متر",[],false]],
+    "catalog":[{"slug":"entryway-bench","name":"نیمکت چوبی ورودی","description":"نیمکت بلوط با نشیمن روکش‌دار و امکان نصب.","specs":{"material":"بلوط","fabric":"کتان","width":"110"},
+      "industry_details":{"industry":"furniture","lead_days":12,"delivery_quote":true,"customization":[{"key":"fabric","label":"روکش نشیمن","kind":"choice","choices":[{"value":"linen","label":"کتان"},{"value":"velvet","label":"مخمل","surcharge_irr":7500000}]},{"key":"installation","label":"نصب در محل","kind":"choice","choices":[{"value":"install","label":"با نصب","surcharge_irr":4900000}]}]},
+      "plans":[{"name":"عرض ۱۱۰ سانتی‌متر","price_irr":198000000,"stock":4,"weight_g":18000,"dimensions_mm":[1100,420,460],"options":{"عرض":"۱۱۰ سانتی‌متر"}},{"name":"عرض ۱۴۰ سانتی‌متر","price_irr":229000000,"stock":3,"weight_g":21000,"dimensions_mm":[1400,420,460],"options":{"عرض":"۱۴۰ سانتی‌متر"}}]}]
+  },
+  "electronics": {
+    "name":"مدار رایانه", "headline":"انتخاب و مقایسهٔ سخت‌افزار", "description":"مشخصات سخت‌افزار، ظرفیت، سریال و شرایط گارانتی هر مدل.",
+    "industries":["electronics"], "fulfillments":["physical"], "category":["computers","رایانه"],
+    "attributes":[["cpu","پردازنده","text","",[],true],["ram","حافظه RAM","measurement","GB",[],true],["storage","فضای ذخیره","measurement","GB",[],true],["display","اندازهٔ نمایشگر","measurement","اینچ",[],false],["gpu","گرافیک","text","",[],false]],
+    "catalog":[{"slug":"compact-workstation","name":"رایانهٔ رومیزی مدار ۱۶","description":"رایانهٔ بدون نمایشگر با دو گزینهٔ گارانتی.","specs":{"cpu":"Core i5-12400","ram":"16","storage":"512","gpu":"UHD 730"},
+      "industry_details":{"industry":"electronics","warranty":{"COMPACT-WORKSTATION-1":{"provider":"خدمات مدار","days":365,"terms":"سریال برای پذیرش خدمات الزامی است."},"COMPACT-WORKSTATION-2":{"provider":"خدمات مدار پلاس","days":730}}},"plans":[{"name":"۱۲ ماه گارانتی","price_irr":385000000,"stock":3,"tracked_stock":{"serial_prefix":"MC-16A"},"options":{"گارانتی":"۱۲ ماه"}},{"name":"۲۴ ماه گارانتی","price_irr":420000000,"stock":5,"tracked_stock":{"serial_prefix":"MC-16B"},"options":{"گارانتی":"۲۴ ماه"}}]},
+      {"slug":"compact-workstation-pro","name":"رایانهٔ رومیزی مدار ۳۲","description":"رایانهٔ کوچک با حافظهٔ بیشتر و درایو سریع‌تر.","specs":{"cpu":"Core i5-13400","ram":"32","storage":"1024","gpu":"UHD 730"},"plans":[{"name":"نسخه پایه","price_irr":475000000,"stock":3,"tracked_stock":{"serial_prefix":"MC-32"}}]}]
+  },
+  "downloads": {
+    "name":"بستهٔ فایل", "headline":"فایل‌های ساخت و طراحی", "description":"بسته‌های خصوصی با چند فایل و نسخه‌بندی.", "features":["storefront"],
+    "industries":["digital"], "fulfillments":["download"], "category":["downloads","فایل‌های دانلودی"],
+    "catalog":[{"slug":"planning-kit","name":"بستهٔ برنامه‌ریزی پروژه","description":"نمونهٔ چندفایلی از چک‌لیست کار و الگوی تحویل.","plans":[{"name":"دسترسی یک ساله","price_irr":2190000,"duration_days":365,"digital_files":{"checklist.txt":"۱. تعریف مسئله\n۲. برنامهٔ تحویل\n۳. بازبینی","handoff.csv":"کار,مسئول\nتحویل,مدیر پروژه"}}]},
+      {"slug":"legacy-planning-notes","name":"دفترچهٔ بایگانی","description":"فایل تک‌نسخهٔ نمونه برای تمرین مهاجرت داده‌های قدیمی.","plans":[{"name":"فایل متنی","price_irr":950000,"demo_text":"نسخهٔ قدیمی دفترچهٔ راهنما"}]}]
+  },
+  "large-fashion": {
+    "name":"پوشاک هفت‌رنگ", "headline":"مجموعهٔ پوشاک فصل", "description":"ترکیب مدل، رنگ و اندازه با پیشنهاد هماهنگ هر مدل.", "theme":"clothing", "max_cart_units":150,
+    "industries":["fashion"], "fulfillments":["physical"], "category":["seasonal","پوشاک فصل"], "collection":"مجموعهٔ بهار",
+    "attributes":[["material","الیاف","select","",["پنبه","کتان","پشم"],true],["season","فصل","select","",["بهار","پاییز"],true]],
+    "catalog":[{"slug":"spring-jacket","name":"کت سبک بهاری","description":"کت بهاری با درزهای دوبل.","specs":{"material":"کتان","season":"بهار"},
+      "industry_details":{"industry":"fashion","fit_guide":"برای پوشیدن روی لایهٔ ضخیم، یک اندازه بزرگ‌تر انتخاب کنید.","sizes":[{"size":"S","measurements_cm":{"دور سینه":90}},{"size":"M","measurements_cm":{"دور سینه":98}},{"size":"L","measurements_cm":{"دور سینه":106}}],"relationships":[{"sku":"SPRING-JACKET-2","target_sku":"SPRING-TROUSER-1","kind":"coordinates"}]},
+      "plans":[{"name":"بژ S","price_irr":21500000,"stock":12,"options":{"رنگ":"بژ","اندازه":"S"}},{"name":"بژ M","price_irr":21500000,"stock":20,"options":{"رنگ":"بژ","اندازه":"M"}},{"name":"زیتونی M","price_irr":21500000,"stock":13,"options":{"رنگ":"زیتونی","اندازه":"M"}},{"name":"زیتونی L","price_irr":21500000,"stock":17,"options":{"رنگ":"زیتونی","اندازه":"L"}}]},
+      {"slug":"spring-trouser","name":"شلوار آزاد بهاری","description":"شلوار کتان هم‌رنگ مجموعهٔ بهار.","specs":{"material":"کتان","season":"بهار"},"plans":[{"name":"بژ ۴۰","price_irr":16900000,"stock":20,"options":{"رنگ":"بژ","اندازه":"۴۰"}}]}]
+  },
+  "grocery": {
+    "name":"سبد تازه", "headline":"خرید تازه با تحویل محلی", "description":"خواربار با مقدار اعشاری، پک نهایی و تأیید جایگزین.", "cod":true,
+    "industries":["grocery"], "fulfillments":["physical"], "category":["fresh","تازه‌ها"],
+    "catalog":[{"slug":"orchard-apple","name":"سیب باغی","description":"توزین هنگام بسته‌بندی و پرداخت پس از تأیید وزن نهایی.","plans":[{"name":"سیب زرد","price_irr":1480000,"grocery":{"unit":"kg","minimum":"0.25","maximum":"8","increment":"0.25","batches":[{"label":"باغ ۱۰۱","quantity":"18.50","shelf_life_days":12}]}},{"name":"سیب قرمز","price_irr":1620000,"grocery":{"unit":"kg","minimum":"0.25","maximum":"8","increment":"0.25","batches":[{"label":"باغ ۱۰۳","quantity":"12.75","shelf_life_days":15}]}}]},
+      {"slug":"fresh-orange-juice","name":"آب پرتقال تازه","description":"عرضهٔ حجمی از آشپزخانهٔ محلی.","plans":[{"name":"آب پرتقال","price_irr":2570000,"grocery":{"unit":"l","minimum":"0.5","maximum":"3","increment":"0.25","batches":[{"label":"تهیهٔ صبح","quantity":"9.5","shelf_life_days":4}]}}]},
+      {"slug":"wholegrain-roll","name":"نان سبوس‌دار","description":"نان چندغله با قیمت هر عدد.","plans":[{"name":"نان تک‌نفره","price_irr":480000,"grocery":{"unit":"each","minimum":"1","maximum":"18","increment":"1","batches":[{"label":"پخت صبح","quantity":"35","shelf_life_days":3}]}}]}]
+  },
+  "online-courses": {
+    "name":"مدرسهٔ تصویر", "headline":"کارگاه‌های آنلاین", "description":"یادگیری پروژه‌محور با پیش‌نمایش، آزمون و گواهی پایان دوره.", "features":["storefront","reviews"],
+    "industries":["courses"], "fulfillments":["download"], "category":["courses","کارگاه و دوره"],
+    "catalog":[{"slug":"photo-foundations","name":"کارگاه مبانی عکاسی","description":"آشنایی با نور، قاب‌بندی و ساخت مجموعهٔ عکس.","course":true,"plans":[{"name":"دسترسی نامحدود","price_irr":29900000}]}]
+  }
+}

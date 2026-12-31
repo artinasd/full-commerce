@@ -1,0 +1,8 @@
+{
+  "demo": true,
+  "guest": true,
+  "return_days": 14,
+  "zones": [
+    {"id": "IR", "label": "ایران", "irr": 400000, "usdt_cents": 50, "tax_bps": 0}
+  ]
+}

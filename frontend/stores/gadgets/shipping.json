@@ -1,0 +1,9 @@
+{
+  "demo": true,
+  "guest": true,
+  "return_days": 30,
+  "zones": [
+    {"id": "US-CA", "label": "United States · California", "irr": 5000000, "usdt_cents": 500, "tax_bps": 800},
+    {"id": "US-NY", "label": "United States · New York", "irr": 7000000, "usdt_cents": 700, "tax_bps": 500}
+  ]
+}
