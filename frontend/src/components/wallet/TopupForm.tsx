@@ -1,6 +1,7 @@
 "use client";
 
 import { useCheckout } from "@/lib/useCheckout";
+import { safePaymentUrl } from "@/lib/safe-url";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
@@ -39,8 +40,9 @@ export function TopupForm() {
     setLoading(true);
     try {
       const payment = await checkout(["topup", amount], (key) => api.topup(amount * 10, key));
-      if (payment.status === "pending" && payment.payment_url) {
-        window.location.href = payment.payment_url;
+      const target = payment.status === "pending" ? safePaymentUrl(payment.payment_url) : null;
+      if (target) {
+        window.location.href = target;
         return;
       }
       toast("درخواست شارژ ثبت شد", "success");

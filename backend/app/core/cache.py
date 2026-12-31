@@ -9,9 +9,24 @@ from app.core.config import get_settings
 class Cache:
     """Redis-backed cache with an in-process fallback for local development."""
 
+    _MAX_MEMORY_KEYS = 10_000
+
     def __init__(self) -> None:
         self._redis = None
         self._memory: dict[str, tuple[Any, float | None]] = {}
+
+    def _prune_memory(self) -> None:
+        if len(self._memory) < self._MAX_MEMORY_KEYS:
+            return
+        now = time.monotonic()
+        expired = [k for k, (_, exp) in self._memory.items() if exp is not None and exp < now]
+        for k in expired:
+            self._memory.pop(k, None)
+        if len(self._memory) >= self._MAX_MEMORY_KEYS:
+            # Drop oldest inserted keys to keep dev memory bounded.
+            overflow = len(self._memory) - self._MAX_MEMORY_KEYS + 1
+            for k in list(self._memory.keys())[:overflow]:
+                self._memory.pop(k, None)
 
     async def connect(self) -> None:
         settings = get_settings()
@@ -55,6 +70,7 @@ class Cache:
         if self._redis is not None:
             await self._redis.set(key, value, ex=ttl)
             return
+        self._prune_memory()
         self._memory[key] = (value, time.monotonic() + ttl if ttl else None)
 
     async def delete(self, key: str) -> None:
@@ -69,6 +85,7 @@ class Cache:
                 "local n=redis.call('incr',KEYS[1]); "
                 "if n==1 then redis.call('expire',KEYS[1],ARGV[1]) end; return n", 1, key, ttl,
             ))
+        self._prune_memory()
         current = int(self._mem_get(key) or 0) + 1
         expires_at = self._memory.get(key, (None, None))[1] or (time.monotonic() + ttl)
         self._memory[key] = (current, expires_at)

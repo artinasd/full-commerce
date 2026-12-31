@@ -1,0 +1,135 @@
+# Per-merchant isolated stack attached ONLY to the shared shop_edge network for reverse proxying.
+# Every merchant keeps its own PostgreSQL, Redis, digitaldata volume, vault key, secrets, and backups.
+# Usage:
+#   docker compose -p shop-<profile>-production \
+#     -f deploy/vps/docker-compose.merchant.yml \
+#     --env-file deployments/<profile>/.env.production up -d --build --wait
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redisdata:/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: ../../backend
+    container_name: ${COMPOSE_PROJECT_NAME:?COMPOSE_PROJECT_NAME is required}-api
+    restart: unless-stopped
+    volumes:
+      - ../../frontend/stores:/stores:ro
+      - ../../frontend/public/stores:/store-photos:ro
+      - digitaldata:/app/private-digital
+    environment:
+      STORE_PROFILE: "${STORE_PROFILE:?STORE_PROFILE is required}"
+      STORE_DIRECTORY: /stores
+      STORE_PHOTOS_DIRECTORY: /store-photos
+      ENVIRONMENT: "${ENVIRONMENT:-production}"
+      FRONTEND_URL: "${FRONTEND_URL:?FRONTEND_URL is required}"
+      API_URL: "${API_URL:?API_URL is required}"
+      CORS_ORIGINS: "${CORS_ORIGINS:?CORS_ORIGINS is required}"
+      PAYMENT_CALLBACK_BASE: "${PAYMENT_CALLBACK_BASE:?PAYMENT_CALLBACK_BASE is required}"
+      SECRET_KEY: "${SECRET_KEY:?SECRET_KEY is required}"
+      JWT_SECRET: "${JWT_SECRET:?JWT_SECRET is required}"
+      VAULT_KEY: "${VAULT_KEY:?VAULT_KEY is required}"
+      ZARINPAL_MERCHANT_ID: "${ZARINPAL_MERCHANT_ID:-}"
+      ZARINPAL_SANDBOX: "${ZARINPAL_SANDBOX:-false}"
+      ZARINPAL_MIN_IRR: "${ZARINPAL_MIN_IRR:-1000}"
+      ZARINPAL_MAX_IRR: "${ZARINPAL_MAX_IRR:-1000000000}"
+      SMS_PROVIDER: "${SMS_PROVIDER:-disabled}"
+      SMS_API_KEY: "${SMS_API_KEY:-}"
+      SMS_SENDER: "${SMS_SENDER:-}"
+      SMS_TEMPLATE: "${SMS_TEMPLATE:-}"
+      SMTP_HOST: "${SMTP_HOST:-}"
+      SMTP_PORT: "${SMTP_PORT:-587}"
+      SMTP_USERNAME: "${SMTP_USERNAME:-}"
+      SMTP_PASSWORD: "${SMTP_PASSWORD:-}"
+      SMTP_FROM: "${SMTP_FROM:-}"
+      SMTP_FROM_NAME: "${SMTP_FROM_NAME:-}"
+      SMTP_USE_TLS: "${SMTP_USE_TLS:-true}"
+      SMTP_USE_SSL: "${SMTP_USE_SSL:-false}"
+      DIGITAL_STORAGE_BACKEND: "${DIGITAL_STORAGE_BACKEND:-local}"
+      DIGITAL_LOCAL_ROOT: /app/private-digital/files
+      DIGITAL_STAGE_ROOT: /app/private-digital/staging
+      DIGITAL_MAX_FILE_BYTES: "${DIGITAL_MAX_FILE_BYTES:-2147483648}"
+      DIGITAL_UPLOAD_HOURS: "${DIGITAL_UPLOAD_HOURS:-24}"
+      DIGITAL_S3_ENDPOINT: "${DIGITAL_S3_ENDPOINT:-}"
+      DIGITAL_S3_BUCKET: "${DIGITAL_S3_BUCKET:-}"
+      DIGITAL_S3_PREFIX: "${DIGITAL_S3_PREFIX:-private}"
+      DIGITAL_S3_REGION: "${DIGITAL_S3_REGION:-us-east-1}"
+      DIGITAL_S3_ACCESS_KEY: "${DIGITAL_S3_ACCESS_KEY:-}"
+      DIGITAL_S3_SECRET_KEY: "${DIGITAL_S3_SECRET_KEY:-}"
+      DIGITAL_S3_SSE: "${DIGITAL_S3_SSE:-}"
+      RATE_SOURCE: "${RATE_SOURCE:-manual}"
+      FORWARDED_ALLOW_IPS: "${FORWARDED_ALLOW_IPS:-172.16.0.0/12,127.0.0.1}"
+      DB_POOL_SIZE: "${DB_POOL_SIZE:-10}"
+      DB_MAX_OVERFLOW: "${DB_MAX_OVERFLOW:-20}"
+      WORKER_INTERVAL_SECONDS: "${WORKER_INTERVAL_SECONDS:-30}"
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - internal
+      - shop_edge
+    expose:
+      - "8000"
+
+  web:
+    build:
+      context: ../../frontend
+      args:
+        STORE_PROFILE: "${STORE_PROFILE:?STORE_PROFILE is required}"
+        NEXT_PUBLIC_SITE_URL: "${FRONTEND_URL:?FRONTEND_URL is required}"
+    container_name: ${COMPOSE_PROJECT_NAME:?COMPOSE_PROJECT_NAME is required}-web
+    restart: unless-stopped
+    environment:
+      API_INTERNAL_URL: "http://${COMPOSE_PROJECT_NAME}-api:8000"
+      FRONTEND_URL: "${FRONTEND_URL:?FRONTEND_URL is required}"
+      TRUST_EDGE_IP: "true"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - internal
+      - shop_edge
+    expose:
+      - "3000"
+
+networks:
+  internal:
+    internal: true
+  shop_edge:
+    external: true
+
+volumes:
+  pgdata:
+  redisdata:
+  digitaldata:

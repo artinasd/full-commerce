@@ -7,10 +7,11 @@ from urllib.parse import urlparse
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.cache import cache
 from app.core.config import get_settings
 from app.core.db import get_session
 from app.core.deps import get_current_user, get_optional_user, permissions_for
@@ -119,13 +120,30 @@ async def zarinpal_callback(
                     payment.payload = {**(payment.payload or {}), **extra}
                 await _settle(session, payment, verified.ref_id)
             else:
-                payment.status = "failed"
+                await session.execute(
+                    update(Payment)
+                    .where(
+                        Payment.id == payment.id,
+                        Payment.status == "pending",
+                        Payment.verified_at.is_(None),
+                    )
+                    .values(status="failed")
+                )
                 await session.commit()
+                await session.refresh(payment)
         elif payment.status == "pending":
             # Mark locally failed so buyer can retry immediately; worker unVerified.json & /check still recover rare debits
-            payment.status = "failed"
-            payment.payload = {**(payment.payload or {}), "callback_status": Status or "NOK"}
+            await session.execute(
+                update(Payment)
+                .where(
+                    Payment.id == payment.id,
+                    Payment.status == "pending",
+                    Payment.verified_at.is_(None),
+                )
+                .values(status="failed", payload={**(payment.payload or {}), "callback_status": Status or "NOK"})
+            )
             await session.commit()
+            await session.refresh(payment)
     # A browser return with no confirmation must never reverse a prior settlement.
     path = "/dashboard/wallet" if payment.kind == "topup" else f"/orders/{payment.order_id}"
     order = await session.get(Order, payment.order_id) if payment.order_id else None
@@ -144,6 +162,12 @@ async def check_payment_status(
     session: AsyncSession = Depends(get_session),
 ) -> PaymentOut:
     """On-demand status check & recovery for pending or interrupted Zarinpal payments."""
+    client_ip = request.client.host if request.client else "unknown"
+    if (
+        await cache.incr(f"pay-check:ip:{client_ip}", ttl=60) > 30
+        or await cache.incr(f"pay-check:id:{payment_id}", ttl=60) > 12
+    ):
+        raise HTTPException(status_code=429, detail="تعداد بررسی‌های وضعیت زیاد است؛ کمی صبر کنید")
     payment = await session.get(Payment, payment_id)
     user = await shipping.authorized(
         session, payment.order_id if payment else "", request.headers.get("x-guest-token"), user

@@ -148,7 +148,11 @@ async def cb_pay(callback: CallbackQuery) -> None:
         return
     _, raw_id, method, amount, days = callback.data.split(":")
     method = {"r": "rial", "w": "wallet"}.get(method, method)
-    plan_id = str(UUID(raw_id))
+    try:
+        plan_id = str(UUID(raw_id))
+    except ValueError:
+        await callback.answer("شناسه پلن نامعتبر است", show_alert=True)
+        return
     try:
         result = await _call(callback, "POST", "/orders", {"plan_id": plan_id, "payment_method": method, "expected_amount": int(amount), "expected_duration_days": int(days)})
     except BackendError as exc:
@@ -222,10 +226,14 @@ async def cb_otp(callback: CallbackQuery) -> None:
     except BackendError as exc:
         await callback.answer(exc.detail, show_alert=True)
         return
+    try:
+        order_kb_markup = order_kb(await _call(callback, "GET", f"/orders/{order_id}"))
+    except BackendError:
+        order_kb_markup = back_to_menu()
     await callback.message.edit_text(
         f"🔑 کد ورود یک‌بارمصرف:\n\n<code>{otp['code']}</code>\n\n"
         f"تا {otp['seconds_remaining']} ثانیه دیگر معتبر است. اگر منقضی شد دوباره درخواست کنید.",
-        reply_markup=order_kb(await _call(callback, "GET", f"/orders/{order_id}")),
+        reply_markup=order_kb_markup,
     )
     await callback.answer()
 
@@ -238,12 +246,16 @@ async def cb_creds(callback: CallbackQuery) -> None:
     except BackendError as exc:
         await callback.answer(exc.detail, show_alert=True)
         return
+    try:
+        order_kb_markup = order_kb(await _call(callback, "GET", f"/orders/{order_id}"))
+    except BackendError:
+        order_kb_markup = back_to_menu()
     await callback.message.edit_text(
         "🔐 اطلاعات اکانت:\n\n"
         f"ایمیل: <code>{html.escape(creds['email'])}</code>\n"
         f"رمز عبور: <code>{html.escape(creds['password'])}</code>\n\n"
         "این اطلاعات را در اختیار دیگران قرار ندهید.",
-        reply_markup=order_kb(await _call(callback, "GET", f"/orders/{order_id}")),
+        reply_markup=order_kb_markup,
     )
     await callback.answer()
 
@@ -255,7 +267,11 @@ async def cb_renew(callback: CallbackQuery) -> None:
         return
     _, raw_id, method, amount, days = callback.data.split(":")
     method = {"r": "rial", "w": "wallet"}.get(method, method)
-    order_id = str(UUID(raw_id))
+    try:
+        order_id = str(UUID(raw_id))
+    except ValueError:
+        await callback.answer("شناسه سفارش نامعتبر است", show_alert=True)
+        return
     try:
         result = await _call(callback, "POST", f"/orders/{order_id}/renew", {"payment_method": method, "expected_amount": int(amount), "expected_duration_days": int(days)})
     except BackendError as exc:

@@ -4,6 +4,7 @@ import asyncio
 import email
 import imaplib
 import re
+import ssl
 import time
 from datetime import UTC, datetime, timedelta
 from email.utils import parsedate_to_datetime
@@ -13,6 +14,7 @@ import pyotp
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
+from app.core.url_safety import validate_public_host
 from app.models import AuditLog, InventoryItem, User
 from app.services import orders, vault
 
@@ -106,9 +108,9 @@ def _fetch_email_code_sync(payload: dict[str, Any]) -> str | None:
     password = payload.get("recovery_password")
     if not user or not password:
         return None
-    host = payload.get("imap_host") or "imap.gmail.com"
+    host = validate_public_host(payload.get("imap_host") or "imap.gmail.com")
     expected_sender = payload.get("otp_sender")
-    mail = imaplib.IMAP4_SSL(host, timeout=15)
+    mail = imaplib.IMAP4_SSL(host, timeout=15, ssl_context=ssl.create_default_context())
     try:
         mail.login(user, password)
         mail.select("INBOX")

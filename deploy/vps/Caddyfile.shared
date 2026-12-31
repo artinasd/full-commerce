@@ -1,0 +1,6 @@
+# Shared Caddyfile for hosting multiple isolated merchant installations on one VPS.
+# Paste each generated deployments/<profile>/caddy-shared.conf block below and reload:
+#   docker compose -f deploy/vps/docker-compose.caddy.yml exec caddy caddy reload --config /etc/caddy/Caddyfile
+{
+	email ops@example.com
+}

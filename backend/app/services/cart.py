@@ -413,7 +413,32 @@ async def reserve(
                 raise HTTPException(403, "پرداخت در محل نیازمند ورود به حساب کاربری است")
             if prefs.cod.require_verified_phone and not verified_guest_phone:
                 raise HTTPException(403, "برای پرداخت در محل تأیید شماره موبایل الزامی است")
+            if verified_guest_phone:
+                existing_phone_user = await session.scalar(
+                    select(User).where(User.phone == verified_guest_phone).with_for_update()
+                )
+                if (
+                    existing_phone_user
+                    and prefs.cod.block_after_failed_deliveries > 0
+                    and existing_phone_user.failed_cod_count >= prefs.cod.block_after_failed_deliveries
+                    and "cod_trusted" not in (existing_phone_user.tags or [])
+                ):
+                    raise HTTPException(403, "پرداخت در محل برای این شماره موبایل غیرفعال شده است")
+                guest_open_cod = await session.scalar(
+                    select(func.count(Payment.id))
+                    .join(User, User.id == Payment.user_id)
+                    .where(
+                        User.phone == verified_guest_phone,
+                        Payment.gateway == "cod",
+                        Payment.status == "cod_pending",
+                    )
+                )
+                if (guest_open_cod or 0) >= prefs.cod.max_open_cod_orders:
+                    raise HTTPException(409, "تعداد سفارش‌های پرداخت در محل باز به حد مجاز رسیده است")
         else:
+            locked_buyer = await session.get(User, user.id, with_for_update=True, populate_existing=True)
+            if locked_buyer is not None:
+                user = locked_buyer
             if prefs.cod.require_verified_phone and not user.phone_verified:
                 raise HTTPException(403, "برای پرداخت در محل ابتدا شماره موبایل خود را تأیید کنید")
             if (

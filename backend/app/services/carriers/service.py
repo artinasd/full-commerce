@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.jalali import fa_digits, format_iran_address, format_jalali, format_toman_fa
+from app.core.url_safety import validate_external_base_url
 from app.models import Order, Plan, User
 from app.models.phase3 import CarrierShipment, ProviderCredential
 from app.services import audit, industry, shipping, vault
@@ -68,19 +69,46 @@ async def resolve_adapter(session: AsyncSession, carrier_code: str) -> CarrierAd
         return ManualCarrierAdapter()
     secrets = await _load_secrets(session, carrier_code)
     if carrier_code == "tipax":
+        db_base = str(secrets.get("base_url") or "").strip()
+        if db_base:
+            # Never pair a DB-overridden base_url with environment credentials.
+            base_url = validate_external_base_url(
+                db_base,
+                require_https=settings.is_production,
+                allowed_hosts={"omapi.tipax.ir", "omtestapi.tipax.ir"},
+            )
+            username = str(secrets.get("username") or "")
+            password = str(secrets.get("password") or "")
+            api_key = str(secrets.get("api_key") or "")
+        else:
+            base_url = settings.tipax_base_url
+            username = str(secrets.get("username") or settings.tipax_username)
+            password = str(secrets.get("password") or settings.tipax_password)
+            api_key = str(secrets.get("api_key") or settings.tipax_api_key)
         return TipaxCarrierAdapter(
-            username=str(secrets.get("username") or settings.tipax_username),
-            password=str(secrets.get("password") or settings.tipax_password),
-            api_key=str(secrets.get("api_key") or settings.tipax_api_key),
+            username=username,
+            password=password,
+            api_key=api_key,
             sandbox=bool(secrets["sandbox"]) if "sandbox" in secrets else settings.tipax_sandbox,
-            base_url=str(secrets.get("base_url") or settings.tipax_base_url),
+            base_url=base_url,
         )
     if carrier_code == "iran_post":
+        db_base = str(secrets.get("base_url") or "").strip()
+        if db_base:
+            base_url = validate_external_base_url(db_base, require_https=settings.is_production)
+            api_key = str(secrets.get("api_key") or "")
+            username = str(secrets.get("username") or "")
+            password = str(secrets.get("password") or "")
+        else:
+            base_url = settings.iran_post_base_url
+            api_key = str(secrets.get("api_key") or settings.iran_post_api_key)
+            username = str(secrets.get("username") or settings.iran_post_username)
+            password = str(secrets.get("password") or settings.iran_post_password)
         return IranPostCarrierAdapter(
-            base_url=str(secrets.get("base_url") or settings.iran_post_base_url),
-            api_key=str(secrets.get("api_key") or settings.iran_post_api_key),
-            username=str(secrets.get("username") or settings.iran_post_username),
-            password=str(secrets.get("password") or settings.iran_post_password),
+            base_url=base_url,
+            api_key=api_key,
+            username=username,
+            password=password,
             contract_id=str(secrets.get("contract_id") or settings.iran_post_contract_id),
             shop_id=str(secrets.get("shop_id") or settings.iran_post_shop_id),
         )
@@ -343,7 +371,10 @@ async def apply_tracking_status(
                 "description": description or STATUS_LABELS_FA.get(new_status, new_status),
             },
         ]
-    order = await session.get(Order, shipment.order_id)
+    terminal_statuses = {"delivered", "returned_to_sender", "cancelled"}
+    if shipment.status in terminal_statuses and new_status != shipment.status:
+        return shipment
+    order = await session.get(Order, shipment.order_id, with_for_update=True)
     if order and shipment.direction == "outbound":
         lines = [line for line in order.lines if line.id in set(shipment.line_ids or [])]
         if new_status == "delivered" and not shipment.delivered_at:
@@ -406,26 +437,34 @@ async def sync_shipment(session: AsyncSession, shipment: CarrierShipment) -> boo
 async def sync_active_shipments(session: AsyncSession, limit: int = 30) -> int:
     """Periodic worker task to synchronize tracking milestones for active external carrier shipments."""
     now = datetime.now(UTC)
-    rows = list(
+    ids = list(
         await session.scalars(
-            select(CarrierShipment)
+            select(CarrierShipment.id)
             .where(
                 CarrierShipment.carrier_code != "manual",
                 CarrierShipment.status.in_(ACTIVE_SYNC_STATUSES),
                 CarrierShipment.tracking_number.is_not(None),
+                CarrierShipment.attempts < MAX_SYNC_ATTEMPTS,
                 (CarrierShipment.next_retry_at.is_(None)) | (CarrierShipment.next_retry_at <= now),
             )
             .order_by(CarrierShipment.updated_at)
             .limit(limit)
-            .with_for_update(skip_locked=True)
         )
     )
     updated = 0
-    for row in rows:
-        if await sync_shipment(session, row):
-            updated += 1
-    if rows:
-        await session.commit()
+    for shipment_id in ids:
+        try:
+            row = await session.get(CarrierShipment, shipment_id, with_for_update=True)
+            if not row or row.attempts >= MAX_SYNC_ATTEMPTS or row.status not in ACTIVE_SYNC_STATUSES:
+                await session.rollback()
+                continue
+            changed = await sync_shipment(session, row)
+            await session.commit()
+            if changed:
+                updated += 1
+        except Exception:  # noqa: BLE001
+            await session.rollback()
+            logger.exception("Carrier tracking sync failed for shipment %s", shipment_id)
     return updated
 
 

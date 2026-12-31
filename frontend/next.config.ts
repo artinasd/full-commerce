@@ -68,13 +68,29 @@ const nextConfig: NextConfig = {
   distDir: process.env.STORE_BUILD_DIR || ".next",
   output: "standalone",
   env: { NEXT_PUBLIC_STORE_DATA: JSON.stringify({ ...store, id }) },
+  async headers() {
+    return [{
+      source: "/(.*)",
+      headers: [
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+      ],
+    }];
+  },
   async rewrites() {
     if (store.features.includes("ai")) return [];
     // Resolve these routes internally, even when the public host differs from the Next server.
     return { beforeFiles: [
       { source: "/", destination: "/shop" },
       ...sections.filter(section => !["admin", "dashboard"].includes(section)).map(section => ({
-        source: "/" + section + "/:parts*", destination: "/shop/" + section + "/:parts*",
+        source: section === "blog"
+          ? "/blog/:parts((?!rss\\.xml$).*)"
+          : section === "products"
+            ? "/products/:parts((?!.*/opengraph-image$).*)"
+            : "/" + section + "/:parts*",
+        destination: "/shop/" + section + "/:parts*",
       })),
       ...["/dashboard", "/dashboard/orders", "/dashboard/wallet", "/dashboard/experience"].map(source => ({
         source, destination: "/shop" + source,

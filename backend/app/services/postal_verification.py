@@ -14,6 +14,7 @@ import httpx
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
+from app.core.url_safety import validate_external_base_url
 from app.models.phase3 import ProviderCredential
 from app.services import locations, vault
 from app.services.normalization import normalize
@@ -264,10 +265,16 @@ async def resolve_adapter(session: AsyncSession | None = None) -> PostalVerifica
         if row and row.encrypted_secrets:
             try:
                 secrets = vault.decrypt_item(row.encrypted_secrets)
-                base_url = str(secrets.get("base_url") or base_url).strip()
-                api_key = str(secrets.get("api_key") or api_key).strip()
+                db_base = str(secrets.get("base_url") or "").strip()
+                if db_base:
+                    # Never pair a DB-overridden base_url with env-var credentials.
+                    base_url = validate_external_base_url(db_base, require_https=settings.is_production)
+                    api_key = str(secrets.get("api_key") or "").strip()
+                else:
+                    api_key = str(secrets.get("api_key") or api_key).strip()
             except Exception:  # noqa: BLE001
-                logger.warning("Failed to decrypt stored GNAF credentials")
+                logger.warning("Failed to decrypt or validate stored GNAF credentials")
+                return DisabledPostalAdapter()
     if base_url and api_key:
         return IranPostGnafAdapter(base_url, api_key)
     return DisabledPostalAdapter()

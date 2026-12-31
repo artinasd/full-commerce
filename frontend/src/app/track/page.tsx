@@ -65,7 +65,7 @@ export default function TrackPage() {
   const activeIdx = result ? STEPS.findIndex((s) => s.key === result.status) : -1;
 
   return (
-    <main dir="rtl" lang="fa" className="mx-auto max-w-2xl px-4 py-12">
+    <section className="mx-auto max-w-2xl px-4 py-12">
       <div className="rounded-2xl border border-black/10 bg-white/90 p-6 shadow-sm dark:border-white/10 dark:bg-slate-900/90">
         <div className="flex items-center gap-3">
           <span className="grid size-11 place-items-center rounded-xl bg-emerald-600/10 text-emerald-700 dark:text-emerald-300">
@@ -139,7 +139,7 @@ export default function TrackPage() {
               </p>
             )}
 
-            <ol className="grid grid-cols-5 gap-1.5 text-center text-[11px]">
+            <ol className="grid grid-cols-2 gap-1.5 text-center text-[11px] sm:grid-cols-5">
               {STEPS.map((step, i) => {
                 const done = activeIdx >= i;
                 return (
@@ -184,6 +184,6 @@ export default function TrackPage() {
           </section>
         )}
       </div>
-    </main>
+    </section>
   );
 }

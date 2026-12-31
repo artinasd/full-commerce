@@ -46,6 +46,10 @@ async def save_gallery(
     product_id: str, request: Request, admin: User = Depends(require_permissions("catalog")),
     session: AsyncSession = Depends(get_session),
 ):
+    raw_len = request.headers.get("content-length")
+    if raw_len is not None:
+        if not raw_len.isdigit() or int(raw_len) > 12 * 1024 * 1024:
+            raise HTTPException(413, "حجم مجموع تصاویر بیش از حد مجاز است")
     async with request.form(max_files=10, max_fields=1) as form:
         try:
             gallery = Gallery.model_validate_json(form.get("gallery", ""))

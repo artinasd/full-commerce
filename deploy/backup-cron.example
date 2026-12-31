@@ -1,0 +1,6 @@
+# Example per-merchant daily encrypted backup cron entries (/etc/cron.d/shop-backups)
+# Store backup key outside the repository with chmod 600.
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+15 3 * * * root BACKUP_PASSPHRASE_FILE=/etc/shop-keys/merchant-a.backup.key COMPOSE_PROJECT_NAME=shop-merchant-a-production COMPOSE_FILE=/opt/ecommerce/deploy/vps/docker-compose.merchant.yml ENV_FILE=/opt/ecommerce/deployments/merchant-a/.env.production STORE_PROFILE=merchant-a BACKUP_DIR=/var/backups/shops/merchant-a /bin/bash /opt/ecommerce/scripts/backup.sh --with-media >> /var/log/backup-merchant-a.log 2>&1

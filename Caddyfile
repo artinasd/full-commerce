@@ -3,15 +3,21 @@
 
 	@callbacks path /api/payments/zarinpal/callback /api/payments/bnpl/callback
 	handle @callbacks {
-		reverse_proxy api:8000
+		reverse_proxy api:8000 {
+			header_up X-Real-IP {remote_host}
+		}
 	}
 
 	handle /api/payments/webhook/* {
-		reverse_proxy api:8000
+		reverse_proxy api:8000 {
+			header_up X-Real-IP {remote_host}
+		}
 	}
 
 	handle /bot/webhook {
-		reverse_proxy bot:8080
+		reverse_proxy bot:8080 {
+			header_up X-Real-IP {remote_host}
+		}
 	}
 
 	handle {
@@ -26,7 +32,7 @@
 		Referrer-Policy no-referrer
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
-		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https:; frame-ancestors 'self';"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self' https://*.zarinpal.com; frame-ancestors 'self';"
 		-Server
 	}
 }

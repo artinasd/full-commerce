@@ -403,7 +403,7 @@ export function StorefrontManager({ canEditUrls, canReport }: { canEditUrls: boo
       </div>
       <div className="sf-editor-preview">
         <iframe title="پیش‌نمایش پیش‌نویس" src={"/storefront-preview/" + key + "?revision=" + preview}
-          style={{ width }} referrerPolicy="no-referrer"/>
+          sandbox="allow-same-origin allow-scripts" style={{ width }} referrerPolicy="no-referrer"/>
       </div>
     </section>}
     {!!state?.history.length && <details className="m-card">

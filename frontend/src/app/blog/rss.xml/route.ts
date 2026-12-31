@@ -1,5 +1,6 @@
 import { serverFetch } from "@/lib/api";
 import { siteUrl } from "@/lib/seo";
+import { store } from "@/lib/store";
 import type { PostList } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +19,7 @@ export async function GET() {
   const list = await serverFetch<PostList>("/blog/posts?limit=30");
   const items = (list?.items ?? [])
     .map((post) => {
-      const link = `${base}/blog/${post.slug}`;
+      const link = escapeXml(`${base}/blog/${encodeURIComponent(post.slug)}`);
       const parts = [
         `      <title>${escapeXml(post.title)}</title>`,
         `      <link>${link}</link>`,
@@ -31,14 +32,17 @@ export async function GET() {
     })
     .join("\n");
 
+  const blogUrl = escapeXml(`${base}/blog`);
+  const rssUrl = escapeXml(`${base}/blog/rss.xml`);
+  const lang = escapeXml(store.locale.split("-")[0] || "fa");
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>وبلاگ هوش کارت</title>
-    <link>${base}/blog</link>
-    <atom:link href="${base}/blog/rss.xml" rel="self" type="application/rss+xml" />
-    <description>راهنماها، مقایسه‌ها و تازه‌های دنیای هوش مصنوعی</description>
-    <language>fa</language>
+    <title>${escapeXml(store.name)}</title>
+    <link>${blogUrl}</link>
+    <atom:link href="${rssUrl}" rel="self" type="application/rss+xml" />
+    <description>${escapeXml(store.description)}</description>
+    <language>${lang}</language>
     <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
 ${items}
   </channel>

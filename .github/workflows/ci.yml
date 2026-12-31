@@ -18,7 +18,9 @@ jobs:
         run: pip install -c constraints.txt -e ".[dev]"
       - name: Lint
         working-directory: backend
-        run: ruff check app tests
+        run: ruff check app tests alembic
+      - name: Verify migration graph
+        run: python scripts/verify_migrations.py
       - name: Test
         working-directory: backend
         run: pytest -q
@@ -121,14 +123,27 @@ jobs:
   containers:
     runs-on: ubuntu-latest
     env:
+      STORE_PROFILE: ci-shop
       DOMAIN: demo.example.com
       POSTGRES_DB: shop_ci
       POSTGRES_USER: shop_ci_user
       RATE_SOURCE: manual
       SMTP_HOST: mail.example.com
       SMTP_FROM: test@example.com
+      SMTP_FROM_NAME: CI Shop
+      ZARINPAL_MERCHANT_ID: 11111111-1111-4111-8111-111111111111
+      ZARINPAL_SANDBOX: "false"
+      SMS_PROVIDER: disabled
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Scaffold non-demo CI merchant profile and verify Alembic graph
+        run: |
+          pip install -c backend/constraints.txt -e backend
+          python -m app.cli onboard --profile ci-shop --preset retail --name "فروشگاه آزمایشی" --domain demo.example.com --contact test@example.com --production-shipping --no-deploy --no-sample-catalog
+          python scripts/verify_migrations.py
       - name: Validate production startup and restore an encrypted backup
         run: |
           export SECRET_KEY=$(openssl rand -hex 48)
@@ -137,16 +152,19 @@ jobs:
           export POSTGRES_PASSWORD=$(openssl rand -hex 32)
           export BACKUP_PASSPHRASE=$(openssl rand -hex 48)
           docker compose --profile bot config --quiet
+          COMPOSE_PROJECT_NAME=shop-ci-production FRONTEND_URL=https://demo.example.com API_URL=https://demo.example.com CORS_ORIGINS=https://demo.example.com PAYMENT_CALLBACK_BASE=https://demo.example.com docker compose -f deploy/vps/docker-compose.merchant.yml config --quiet
           docker compose --profile bot build
           docker compose run --rm --no-deps caddy caddy validate --config /etc/caddy/Caddyfile
           docker compose up -d --wait --wait-timeout 180 api web
-          docker compose exec -T web node -e 'fetch("http://127.0.0.1:3000/login").then(r => {if (!r.ok) process.exit(1)})'
-          docker compose run --rm --no-deps bot python -c "import app.main, app.handlers"
+          bash scripts/verify-deployment.sh
+          docker compose run --rm --no-deps -e STORE_PROFILE=hooshcard bot python -c "import app.main, app.handlers"
+          expected_head=$(python scripts/verify_migrations.py --print-head)
           revision=$(docker compose exec -T db psql -U shop_ci_user -d shop_ci -Atc "select version_num from alembic_version")
-          test -n "$revision"
-          archive=$(bash scripts/backup.sh)
+          test "$revision" = "$expected_head"
+          archive=$(bash scripts/backup.sh --with-media)
           bash scripts/restore.sh "$archive" shop_restore_ci
-          docker compose exec -T db psql -U shop_ci_user -d shop_restore_ci -Atc "select version_num from alembic_version" | grep -Fx "$revision"
+          restored_rev=$(docker compose exec -T db psql -U shop_ci_user -d shop_restore_ci -Atc "select version_num from alembic_version")
+          test "$restored_rev" = "$expected_head"
           docker compose stop redis
           if docker compose exec -T api curl -fsS http://127.0.0.1:8000/readyz; then exit 1; fi
           docker compose exec -T api curl -fsS http://127.0.0.1:8000/healthz

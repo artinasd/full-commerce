@@ -204,6 +204,21 @@ def main() -> None:
     preset = sub.add_parser("preset")
     preset.add_argument("name", nargs="?")
     preset.add_argument("--profile")
+    onboard = sub.add_parser("onboard", help="Scaffold a new isolated merchant store and deployment config")
+    onboard.add_argument("--config", help="Path to JSON onboarding config file")
+    onboard.add_argument("--interactive", action="store_true", help="Prompt interactively for store settings")
+    onboard.add_argument("--profile", help="New store profile ID")
+    onboard.add_argument("--preset", default="retail", help="Industry preset key or 'retail'")
+    onboard.add_argument("--name", help="Merchant public display name")
+    onboard.add_argument("--domain", help="Production HTTPS domain (without protocol)")
+    onboard.add_argument("--contact", help="Public support email")
+    onboard.add_argument("--theme", default=None, help="Theme ID from stores/themes.json")
+    onboard.add_argument("--accent", default=None, help="Hex accent color (#RRGGBB)")
+    onboard.add_argument("--cod", action="store_true", help="Enable cash on delivery for physical goods")
+    onboard.add_argument("--production-shipping", action="store_true", help="Mark shipping.json demo=false")
+    onboard.add_argument("--storage", choices=("local", "s3"), default="local")
+    onboard.add_argument("--no-deploy", action="store_true", help="Only create frontend/stores/<profile>")
+    onboard.add_argument("--no-sample-catalog", action="store_true", help="Omit demo catalog.json")
     digital_assets = sub.add_parser("migrate-digital-assets")
     digital_assets.add_argument("--asset-id", default=None)
     digital_assets.add_argument("--limit", type=int, default=25, choices=range(1, 1001), metavar="1..1000")
@@ -229,6 +244,35 @@ def main() -> None:
                 print(materialize(args.name, args.profile))
             except (ValueError, FileExistsError) as exc:
                 parser.error(str(exc))
+    elif args.command == "onboard":
+        from pathlib import Path
+
+        from app.onboarding import OnboardingConfig, interactive_config, scaffold_store
+
+        try:
+            if args.config:
+                cfg = OnboardingConfig.model_validate_json(Path(args.config).read_text(encoding="utf-8"))
+            elif args.interactive:
+                cfg = interactive_config()
+            else:
+                if not all([args.profile, args.name, args.domain, args.contact]):
+                    parser.error("--profile, --name, --domain and --contact are required (or use --config / --interactive)")
+                cfg = OnboardingConfig(
+                    profile=args.profile,
+                    preset=args.preset,
+                    name=args.name,
+                    domain=args.domain,
+                    contact=args.contact,
+                    theme=args.theme,
+                    accent=args.accent,
+                    cod=args.cod,
+                    production_shipping=args.production_shipping,
+                    storage_backend=args.storage,
+                    include_sample_catalog=not args.no_sample_catalog,
+                )
+            print(json.dumps(scaffold_store(cfg, write_deploy=not args.no_deploy), ensure_ascii=False, indent=2))
+        except Exception as exc:
+            parser.error(str(exc))
     elif args.command == "migrate-digital-assets":
         asyncio.run(migrate_digital_assets(args.asset_id, args.limit))
 

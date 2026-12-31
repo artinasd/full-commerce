@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hmac
 from datetime import UTC, datetime
 from typing import Annotated, Literal
 
@@ -12,10 +13,12 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.cache import cache
+from app.core.config import get_settings
 from app.core.db import get_session
 from app.core.deps import permissions_for, require_permissions
 from app.core.jalali import to_latin_digits
 from app.core.money import MAX_IRR
+from app.core.url_safety import validate_external_base_url
 from app.models import Order, User
 from app.models.phase3 import CarrierShipment, ProviderCredential
 from app.services import audit, shipping, sms, vault
@@ -98,8 +101,14 @@ class PublicTrackIn(BaseModel):
     phone_or_postal: str = Field(min_length=5, max_length=28)
 
 
+def _require_physical() -> None:
+    if "physical" not in get_settings().store.commerce.fulfillments:
+        raise HTTPException(404, "Not found")
+
+
 @router.get("/admin/carriers/status")
 async def carrier_status(db: Session, actor: Fulfiller):
+    _require_physical()
     prefs = await preferences(db)
     checks = []
     for code in ("manual", "tipax", "iran_post"):
@@ -132,6 +141,12 @@ async def save_credentials(
     db: Session,
     actor: Manager,
 ):
+    settings = get_settings()
+    if provider == "sms":
+        if "sms" not in settings.store.features:
+            raise HTTPException(404, "Not found")
+    else:
+        _require_physical()
     allowed_keys = {
         "tipax": {"username", "password", "api_key", "sandbox", "base_url"},
         "iran_post": {"base_url", "api_key", "username", "password", "contract_id", "shop_id"},
@@ -141,7 +156,20 @@ async def save_credentials(
     bad = set(payload.secrets.keys()) - allowed_keys
     if bad:
         raise HTTPException(422, f"فیلدهای غیرمجاز: {', '.join(sorted(bad))}")
-    encrypted = vault.encrypt_item(payload.secrets)
+    cleaned = dict(payload.secrets)
+    if "base_url" in cleaned and str(cleaned["base_url"]).strip():
+        if "staff" not in permissions_for(actor):
+            raise HTTPException(403, "تغییر نشانی پایه سرویس فقط توسط مالک فروشگاه مجاز است")
+        allowed_hosts = {"omapi.tipax.ir", "omtestapi.tipax.ir"} if provider == "tipax" else None
+        try:
+            cleaned["base_url"] = validate_external_base_url(
+                str(cleaned["base_url"]),
+                require_https=settings.is_production,
+                allowed_hosts=allowed_hosts,
+            )
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+    encrypted = vault.encrypt_item(cleaned)
     existing = await db.get(ProviderCredential, provider)
     if existing:
         existing.encrypted_secrets = encrypted
@@ -163,6 +191,7 @@ async def save_credentials(
 
 @router.post("/admin/carriers/quote")
 async def quote_carrier(payload: QuoteIn, db: Session, actor: Fulfiller):
+    _require_physical()
     origin = await carrier_service.resolve_origin(db, payload.origin_id)
     dest_province = payload.destination_province
     dest_city = payload.destination_city
@@ -414,10 +443,14 @@ async def order_tracking(
 @router.post("/shipments/track")
 async def public_track(payload: PublicTrackIn, request: Request, db: Session):
     """Public rate-limited parcel tracking. Requires matching phone OR postal code; hides street PII."""
+    _require_physical()
     ip = request.client.host if request.client else "unknown"
-    if await cache.incr(f"shipments:track:{ip}", 60) > 15:
-        raise HTTPException(429, "تعداد درخواست‌های پیگیری زیاد است؛ کمی صبر کنید")
     tracking = payload.tracking_number.strip()
+    if (
+        await cache.incr(f"shipments:track:ip:{ip}", 60) > 15
+        or await cache.incr(f"shipments:track:num:{tracking}", 300) > 20
+    ):
+        raise HTTPException(429, "تعداد درخواست‌های پیگیری زیاد است؛ کمی صبر کنید")
     verifier = to_latin_digits(payload.phone_or_postal).replace(" ", "").replace("-", "")
     norm_phone = None
     try:
@@ -432,10 +465,10 @@ async def public_track(payload: PublicTrackIn, request: Request, db: Session):
         dest = vault.decrypt_item(record.destination_encrypted) if record.destination_encrypted else {}
         stored_phone = str(dest.get("phone") or "").replace(" ", "").replace("-", "")
         stored_postal = to_latin_digits(str(dest.get("postal") or "")).replace(" ", "").replace("-", "")
-        matched = (norm_phone and norm_phone == stored_phone) or (
-            verifier and (verifier == stored_postal or verifier == stored_phone)
-        )
-        if not matched:
+        phone_ok = bool(norm_phone and stored_phone and hmac.compare_digest(norm_phone, stored_phone))
+        raw_phone_ok = bool(verifier and stored_phone and hmac.compare_digest(verifier, stored_phone))
+        postal_ok = bool(verifier and stored_postal and hmac.compare_digest(verifier, stored_postal))
+        if not (phone_ok or raw_phone_ok or postal_ok):
             raise HTTPException(404, "مرسوله‌ای با این مشخصات یافت نشد")
         order = await db.get(Order, record.order_id)
         estimate = None

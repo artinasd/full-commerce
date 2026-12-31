@@ -10,6 +10,7 @@ import { useState, useRef, useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { api, apiFetch, ApiError } from "@/lib/api";
 import { useCheckout } from "@/lib/useCheckout";
+import { safePaymentUrl } from "@/lib/safe-url";
 import { enabled, english, industryEnabled, money, number, store } from "@/lib/store";
 import { t } from "@/lib/messages";
 import type { Order, Plan, Product, User } from "@/lib/types";
@@ -358,7 +359,8 @@ export function Purchase({ plans, slug, user, order, selected, onSelect, details
           order ? api.renew(order.id,body,key) : api.createOrder(planId,body,key,promo?.code));
         if (promo) { try { sessionStorage.removeItem("store-promo"); } catch { /* optional */ } }
         const payment = result.payment;
-        window.location.assign(payment?.status === "pending" && payment.payment_url || "/orders/" + result.order.id);
+        const target = payment?.status === "pending" ? safePaymentUrl(payment.payment_url) : null;
+        window.location.assign(target || "/orders/" + result.order.id);
       }}>
         <label>{t("payment")}<select value={method} onChange={e => setGateway(e.target.value)}>
           {methods.map(key => <option key={key} value={key}>{t(key)}</option>)}
@@ -404,7 +406,8 @@ export function TopUp({uid}:{uid:string}) {
   return <Form label={t("topup")} submit={async data => {
     const value = Number(field(data,"amount"));
     const payment = await submit([uid,"topup",value], key => api.topup(value,key));
-    if (payment.payment_url) window.location.assign(payment.payment_url); else reload();
+    const target = safePaymentUrl(payment.payment_url);
+    if (target) window.location.assign(target); else reload();
   }}><label>IRR<input type="number" min={10_000} max={1_000_000_000} step="1" name="amount" required /></label></Form>;
 }
 

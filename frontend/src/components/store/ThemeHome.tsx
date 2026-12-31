@@ -9,7 +9,7 @@ function MehrHome({ products }: { products: Product[] }) {
   return <div className="mehr-home">
     <section className="mehr-stage">
       <div className="mehr-stage-copy">
-        <h1>{store.id === "mehr" ? store.headline : "انتخاب‌هایی برای هر روز"}</h1>
+        <h1>{store.headline}</h1>
         <p>{store.description}</p>
         <a className="action" href="/products">دیدن محصولات <ArrowLeft size={18} aria-hidden/></a>
       </div>

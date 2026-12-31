@@ -1,18 +1,19 @@
 import { ImageResponse } from "next/og";
 
 import { serverFetch } from "@/lib/api";
+import { store } from "@/lib/store";
 import type { Product } from "@/lib/types";
 
-export const alt = "HooshCard AI Account";
+export const alt = store.name;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 export default async function ProductOgImage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const product = await serverFetch<Product>(`/products/${slug}`, { revalidate: 300 });
+  const product = await serverFetch<Product>(`/products/${encodeURIComponent(slug)}`, { revalidate: 300 });
   const title = product?.name ?? slug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-  const brand = product?.brand ?? "HooshCard";
-  const accent = product?.accent ?? "#0071E3";
+  const brand = product?.brand || store.name;
+  const accent = product?.accent ?? store.accent;
 
   return new ImageResponse(
     (
@@ -63,11 +64,11 @@ export default async function ProductOgImage({ params }: { params: Promise<{ slu
               display: "flex",
             }}
           >
-            {brand} · HooshCard
+            {brand} · {store.name}
           </div>
           <div style={{ fontSize: 72, fontWeight: 800, letterSpacing: "-0.03em", display: "flex" }}>{title}</div>
           <div style={{ fontSize: 28, color: "rgba(226,232,240,0.78)", marginTop: 20, display: "flex" }}>
-            Instant Delivery · Live OTP Vault · Warranty
+            {store.headline}
           </div>
         </div>
       </div>

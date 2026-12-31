@@ -74,7 +74,7 @@ async def fetch_live_rate(url: str) -> int | None:
             "Accept": "text/html,application/xhtml+xml" if is_tgju else "application/json",
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
         }
-        async with httpx.AsyncClient(timeout=8.0, follow_redirects=True) as client:
+        async with httpx.AsyncClient(timeout=8.0, follow_redirects=False) as client:
             response = await client.get(url, headers=headers)
             if response.status_code != 200:
                 return None

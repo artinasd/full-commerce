@@ -80,6 +80,10 @@ async def submit_review_photos(
     product = await _product(session, slug)
     if not await review_service.verified_order_id(session, user.id, product.id):
         raise HTTPException(403, "ثبت نظر برای خریدار تأییدشده امکان‌پذیر است")
+    raw_len = request.headers.get("content-length")
+    if raw_len is not None:
+        if not raw_len.isdigit() or int(raw_len) > 10 * 1024 * 1024:
+            raise HTTPException(413, "حجم مجموع فایل‌ها حداکثر ۱۰ مگابایت است")
     async with request.form(max_files=3, max_fields=1) as form:
         try:
             payload = ReviewIn.model_validate_json(form.get("review", ""))

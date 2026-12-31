@@ -963,6 +963,12 @@ async def process_pending(session: AsyncSession, limit: int = 50) -> int:
             notification.last_error = None
             sent += 1
         else:
+            if not delivered and error_reason is None:
+                # No candidate contact channel exists; retrying will not succeed.
+                notification.status = "skipped"
+                notification.last_error = "no_delivery_channel"
+                notification.next_retry_at = None
+                continue
             notification.attempts = (notification.attempts or 0) + 1
             notification.last_error = (error_reason or "no_delivery_channel")[:400]
             if notification.attempts >= MAX_RETRIES:

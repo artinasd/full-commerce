@@ -37,6 +37,7 @@ type AccountUser = {
   email_verified?: boolean;
   marketing_email_opt_in?: boolean;
   marketing_sms_opt_in?: boolean;
+  is_admin?: boolean;
 };
 
 const EMPTY_ADDR = {
@@ -76,9 +77,15 @@ export function AccountCenter({ user, smsEnabled }: { user: AccountUser; smsEnab
   const [emailMsg, setEmailMsg] = useState("");
 
   // Marketing preferences
-  const [mktEmail, setMktEmail] = useState(user.marketing_email_opt_in ?? true);
+  const [mktEmail, setMktEmail] = useState(user.marketing_email_opt_in ?? false);
   const [mktSms, setMktSms] = useState(user.marketing_sms_opt_in ?? false);
   const [prefMsg, setPrefMsg] = useState("");
+  // Privacy / sessions / account deletion
+  const [privacyMsg, setPrivacyMsg] = useState("");
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deletePass, setDeletePass] = useState("");
+  const [deleteConfirm, setDeleteConfirm] = useState("");
+  const [deleteBusy, setDeleteBusy] = useState(false);
 
   useEffect(() => {
     if (!physicalEnabled) return;
@@ -226,6 +233,7 @@ export function AccountCenter({ user, smsEnabled }: { user: AccountUser; smsEnab
               <div className="flex gap-2">
                 <input
                   dir="ltr"
+                  aria-label="شماره موبایل"
                   className="flex-1 rounded-lg border border-black/15 bg-transparent px-3 py-1.5 text-left font-mono text-sm"
                   placeholder="09123456789"
                   value={phoneInput}
@@ -245,6 +253,7 @@ export function AccountCenter({ user, smsEnabled }: { user: AccountUser; smsEnab
                   <div className="flex gap-2">
                     <input
                       dir="ltr"
+                      aria-label="کد تأیید پیامکی"
                       className="flex-1 rounded-lg border border-black/15 bg-transparent px-3 py-1.5 text-center font-mono text-sm"
                       placeholder="کد ۶ رقمی"
                       value={otpCode}
@@ -274,6 +283,7 @@ export function AccountCenter({ user, smsEnabled }: { user: AccountUser; smsEnab
                 type="email"
                 required
                 dir="ltr"
+                aria-label="نشانی ایمیل"
                 className="w-full rounded-lg border border-black/15 bg-transparent px-3 py-1.5 text-left text-sm"
                 placeholder="you@example.com"
                 value={emailInput}
@@ -284,6 +294,7 @@ export function AccountCenter({ user, smsEnabled }: { user: AccountUser; smsEnab
                 required
                 minLength={8}
                 dir="ltr"
+                aria-label="رمز عبور جدید"
                 className="w-full rounded-lg border border-black/15 bg-transparent px-3 py-1.5 text-left text-sm"
                 placeholder="رمز عبور (حداقل ۸ کاراکتر)"
                 value={emailPass}
@@ -526,6 +537,129 @@ export function AccountCenter({ user, smsEnabled }: { user: AccountUser; smsEnab
           </form>
         </section>
       )}
+
+      <section className="rounded-2xl border border-black/10 bg-white/80 p-5 dark:border-white/10 dark:bg-slate-900/60">
+        <h2 className="text-base font-bold">حریم خصوصی و نشست‌های فعال</h2>
+        <p className="mt-1 text-xs opacity-75">
+          می‌توانید نسخهٔ اطلاعات شخصی خود را دانلود کنید، از همهٔ دستگاه‌ها خارج شوید یا درخواست حذف حساب ثبت کنید.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <button
+            type="button"
+            className="rounded-xl border border-black/15 px-3 py-2 text-xs font-medium hover:bg-black/5 dark:border-white/15"
+            onClick={async () => {
+              setPrivacyMsg("");
+              try {
+                const data = await apiFetch<Record<string, unknown>>("/account/export");
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = "my-account-data.json";
+                a.click();
+                URL.revokeObjectURL(url);
+                setPrivacyMsg("فایل اطلاعات حساب شما آماده شد.");
+              } catch (err) {
+                setPrivacyMsg(err instanceof ApiError ? err.message : "خطا در دریافت اطلاعات");
+              }
+            }}
+          >
+            دانلود اطلاعات حساب (JSON)
+          </button>
+          <button
+            type="button"
+            className="rounded-xl border border-black/15 px-3 py-2 text-xs font-medium hover:bg-black/5 dark:border-white/15"
+            onClick={async () => {
+              setPrivacyMsg("");
+              try {
+                await apiFetch("/auth/logout-all", { method: "POST" });
+                await fetch("/api/auth/logout", { method: "POST" });
+                window.location.assign("/login");
+              } catch (err) {
+                setPrivacyMsg(err instanceof ApiError ? err.message : "خطا در خروج از همه دستگاه‌ها");
+              }
+            }}
+          >
+            خروج از همهٔ دستگاه‌ها
+          </button>
+          {!user.is_admin && (
+            <button
+              type="button"
+              className="rounded-xl border border-rose-500/40 px-3 py-2 text-xs font-medium text-rose-700 hover:bg-rose-500/10 dark:text-rose-300"
+              onClick={() => setDeleteOpen((v) => !v)}
+            >
+              حذف حساب کاربری
+            </button>
+          )}
+        </div>
+        {deleteOpen && !user.is_admin && (
+          <form
+            className="mt-4 space-y-3 rounded-xl border border-rose-500/30 bg-rose-500/5 p-4 text-xs"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setDeleteBusy(true);
+              setPrivacyMsg("");
+              try {
+                await apiFetch("/account/delete", {
+                  method: "POST",
+                  body: JSON.stringify({
+                    confirm_phrase: deleteConfirm.trim(),
+                    ...(deletePass ? { password: deletePass } : {}),
+                  }),
+                });
+                await fetch("/api/auth/logout", { method: "POST" });
+                window.location.assign("/");
+              } catch (err) {
+                setPrivacyMsg(err instanceof ApiError ? err.message : "حذف حساب انجام نشد");
+              } finally {
+                setDeleteBusy(false);
+              }
+            }}
+          >
+            <p className="leading-6">
+              با حذف حساب، اطلاعات شخصی، نشانی‌ها و سبد خرید شما پاک می‌شود. سوابق مالی و فاکتورها فقط برای تکالیف حسابداری نگهداری می‌شوند.
+            </p>
+            <label className="grid gap-1 font-medium">
+              برای تأیید عبارت <span className="font-mono">DELETE</span> را وارد کنید:
+              <input
+                dir="ltr"
+                required
+                className="rounded-lg border border-black/20 bg-transparent px-3 py-1.5 text-left font-mono"
+                value={deleteConfirm}
+                onChange={(e) => setDeleteConfirm(e.target.value)}
+                placeholder="DELETE"
+              />
+            </label>
+            <label className="grid gap-1 font-medium">
+              رمز عبور فعلی (در صورت داشتن رمز عبور):
+              <input
+                type="password"
+                dir="ltr"
+                className="rounded-lg border border-black/20 bg-transparent px-3 py-1.5 text-left"
+                value={deletePass}
+                onChange={(e) => setDeletePass(e.target.value)}
+              />
+            </label>
+            <div className="flex gap-2">
+              <button
+                type="submit"
+                disabled={deleteBusy || deleteConfirm.trim() !== "DELETE"}
+                className="rounded-lg bg-rose-600 px-3 py-1.5 font-bold text-white disabled:opacity-50"
+              >
+                {deleteBusy ? "در حال حذف…" : "تأیید و حذف نهایی حساب"}
+              </button>
+              <button
+                type="button"
+                className="rounded-lg border border-black/15 px-3 py-1.5"
+                onClick={() => setDeleteOpen(false)}
+              >
+                انصراف
+              </button>
+            </div>
+          </form>
+        )}
+        {privacyMsg && <p role="status" className="mt-2 text-xs">{privacyMsg}</p>}
+      </section>
     </div>
   );
 }

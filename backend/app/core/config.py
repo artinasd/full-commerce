@@ -51,6 +51,11 @@ class Settings(BaseSettings):
     digital_s3_sse: Literal["", "AES256"] = ""
 
     database_url: str = "sqlite+aiosqlite:///./hoshcard.db"
+    db_pool_size: int = Field(default=10, ge=1, le=100)
+    db_max_overflow: int = Field(default=20, ge=0, le=200)
+    db_pool_recycle: int = Field(default=1800, ge=60, le=86400)
+    db_pool_timeout: int = Field(default=30, ge=5, le=120)
+    db_command_timeout: int = Field(default=30, ge=5, le=300)
     redis_url: str = ""
 
     telegram_bot_token: str = ""
@@ -120,6 +125,10 @@ class Settings(BaseSettings):
     rate_api_url: str = ""
     rate_cache_ttl_seconds: int = 1200
 
+    auth_token_retention_days: int = Field(default=30, ge=1, le=3650)
+    notification_retention_days: int = Field(default=90, ge=7, le=3650)
+    checkout_request_retention_days: int = Field(default=90, ge=7, le=3650)
+
     smtp_host: str = ""
     smtp_port: int = 587
     smtp_username: str = ""
@@ -147,7 +156,7 @@ class Settings(BaseSettings):
         from app.services.shipping import load_rules
 
         store = self.store
-        load_rules(store.directory / "shipping.json", self.is_production)
+        shipping_rules = load_rules(store.directory / "shipping.json", self.is_production)
         if self.environment.lower() not in {"test", "development", "dev", "local", "prod", "production"}:
             raise RuntimeError("Unknown ENVIRONMENT")
         if not self.is_production:
@@ -156,6 +165,10 @@ class Settings(BaseSettings):
             raise RuntimeError("FRONTEND_URL must match the store profile")
         if not store.classic and self.telegram_bot_token:
             raise RuntimeError("Telegram is disabled for this profile")
+        if (self.tipax_api_key or self.tipax_username) and self.tipax_sandbox:
+            raise RuntimeError("TIPAX_SANDBOX must be false when live Tipax credentials are configured in production")
+        if self.llm_api_key and not self.llm_base_url.startswith("https://"):
+            raise RuntimeError("LLM_BASE_URL must use HTTPS in production")
         if "rial" in store.providers:
             merchant_id = self.zarinpal_merchant_id.strip()
             if not merchant_id:
@@ -193,6 +206,8 @@ class Settings(BaseSettings):
             raise RuntimeError("Check SMS_PROVIDER and SMS_API_KEY")
         if self.zarinpal_merchant_id and (self.zarinpal_sandbox or not self.payment_callback_base.startswith("https://")):
             raise RuntimeError("Live Zarinpal requires HTTPS callbacks and sandbox disabled")
+        if "physical" in store.commerce.fulfillments and shipping_rules is None:
+            raise RuntimeError("Production stores with physical fulfillment require non-demo shipping.json rules")
         if self.crypto_verified_relay_enabled and (
             not self.crypto_usdt_trc20_address.strip() or len(self.crypto_webhook_secret.strip()) < 32
             or self.crypto_webhook_secret.startswith("change-me")
@@ -243,7 +258,10 @@ class Settings(BaseSettings):
     @property
     def vault_key_bytes(self) -> bytes:
         if self.vault_key:
-            raw = base64.b64decode(self.vault_key)
+            try:
+                raw = base64.b64decode(self.vault_key, validate=True)
+            except Exception as exc:
+                raise RuntimeError("VAULT_KEY must be valid base64 encoding exactly 32 bytes") from exc
             if len(raw) != 32:
                 raise RuntimeError("VAULT_KEY must decode to exactly 32 bytes (base64)")
             return raw

@@ -35,6 +35,7 @@ export function setSession(response: NextResponse, session: Session) {
 export function clientHeaders(req: NextRequest) {
   const headers = new Headers({ "x-store-profile": store.id });
   // Only enable when the app is private and the edge overwrites this header.
+  headers.delete("x-forwarded-for");
   const ip = req.headers.get("x-real-ip");
   if (process.env.TRUST_EDGE_IP === "true" && ip) headers.set("x-forwarded-for", ip);
   return headers;

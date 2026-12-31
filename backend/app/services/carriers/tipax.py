@@ -9,6 +9,7 @@ from typing import Any
 
 import httpx
 
+from app.core.config import get_settings
 from app.services.carriers.base import (
     CarrierAdapter,
     CarrierAddress,
@@ -85,6 +86,8 @@ class TipaxCarrierAdapter(CarrierAdapter):
         self.api_key = api_key.strip()
         self.sandbox = sandbox
         self.base_url = (base_url.strip() or (TIPAX_SANDBOX_BASE if sandbox else TIPAX_PROD_BASE)).rstrip("/")
+        if get_settings().is_production and not self.base_url.startswith("https://"):
+            raise ValueError("نشانی سرویس تیپاکس در محیط واقعی باید HTTPS باشد")
         self.transport = transport
         self._token: str | None = None
         self._token_expires: float = 0.0

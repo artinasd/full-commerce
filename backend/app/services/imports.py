@@ -370,7 +370,7 @@ async def process(session, kind, payload, actor_id, commit=False):
         results.append({"row": n, **result})
     if commit and results == payload["results"] and not any("error" in r for r in results):
         if kind == "inventory":
-            for row in results:
+            for row in sorted(results, key=lambda r: (str(r.get("target") or ""), str(r.get("warehouse") or ""))):
                 await stock.adjust_stock(
                     session,
                     row["target"],

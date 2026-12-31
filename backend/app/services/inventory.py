@@ -4,7 +4,7 @@ from collections.abc import Iterable
 from datetime import UTC, date, datetime, timedelta
 
 import pyotp
-from sqlalchemy import and_, func, insert, or_, select
+from sqlalchemy import and_, func, insert, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
@@ -151,10 +151,19 @@ async def reserve_items(
     units = list(await session.scalars(stmt))
     if len(units) != quantity:
         return []
-    for item in units:
-        item.status = "reserved"
-        item.order_id = order_id
-        item.reserved_until = deadline
+    ids = [item.id for item in units]
+    async with session.begin_nested():
+        claimed = await session.execute(
+            update(InventoryItem)
+            .where(InventoryItem.id.in_(ids), InventoryItem.status == "available")
+            .values(order_id=order_id, reserved_until=deadline)
+        )
+        if claimed.rowcount != quantity:
+            return []
+        for item in units:
+            item.status = "reserved"
+            item.order_id = order_id
+            item.reserved_until = deadline
     return units
 
 

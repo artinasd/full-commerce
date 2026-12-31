@@ -9,6 +9,7 @@ import { useToast } from "@/components/ui/Toast";
 import { api, ApiError } from "@/lib/api";
 import { formatToman } from "@/lib/format";
 import { useCheckout } from "@/lib/useCheckout";
+import { safePaymentUrl } from "@/lib/safe-url";
 import type { Order, User } from "@/lib/types";
 
 export function OrderActions({ order, user }: { order: Order; user: User }) {
@@ -30,7 +31,7 @@ export function OrderActions({ order, user }: { order: Order; user: User }) {
   const pendingPayment = order.payments.find((p) => p.status === "pending" && p.payment_url);
 
   useEffect(() => {
-    if (order.status !== "pending_payment") return;
+    if (order.status !== "pending_payment" || expired) return;
     const timer = setInterval(async () => {
       try {
         const fresh = await api.order(order.id);
@@ -78,8 +79,9 @@ export function OrderActions({ order, user }: { order: Order; user: User }) {
     setBusy(method);
     try {
       const result = await submit(["renew", order.id, purchase], (key) => api.renew(order.id, purchase, key));
-      if (result.payment?.status === "pending" && result.payment.payment_url) {
-        window.location.href = result.payment.payment_url;
+      const target = result.payment?.status === "pending" ? safePaymentUrl(result.payment.payment_url) : null;
+      if (target) {
+        window.location.href = target;
         return;
       }
       router.push(`/orders/${result.order.id}`);
@@ -99,8 +101,8 @@ export function OrderActions({ order, user }: { order: Order; user: User }) {
           پرداخت را پیش از پایان مهلت رزرو تکمیل کنید. پس از پرداخت، اکانت بلافاصله تحویل داده می‌شود.
         </p>
         <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
-          {!expired && pendingPayment?.payment_url ? (
-            <Button href={pendingPayment.payment_url} size="lg" className="flex-1">
+          {!expired && safePaymentUrl(pendingPayment?.payment_url) ? (
+            <Button href={safePaymentUrl(pendingPayment?.payment_url)!} size="lg" className="flex-1">
               <CreditCard className="size-4" aria-hidden />
               پرداخت {order.currency === "USDT" ? `${order.amount_usdt} USDT` : `${formatToman(order.amount_irr)} تومان`}
             </Button>

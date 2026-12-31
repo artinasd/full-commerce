@@ -58,7 +58,7 @@ async def require_module(request: Request) -> None:
         flag = {"renew": "renewals", "auto-renew": "renewals", "otp": "otp"}.get(action)
     if group == "auth" and "telegram" in action:
         flag = "telegram"
-    if group == "auth" and "mobile" in route:
+    if group == "auth" and ("mobile" in route or "migrate-mobile" in route):
         flag = "sms"
     if group == "auth" and action == "google" and not store.classic:
         raise HTTPException(404, "Not found")

@@ -130,7 +130,7 @@ async def events(db: AsyncSession, start: date, end: date):
         .execution_options(yield_per=1000)
     )
     async for row in await db.stream(stmt):
-        if row.replacement_item_id:
+        if row.replacement_item_id and isinstance(row.replacement, dict) and row.replacement.get("shipped_at"):
             day = local_day(datetime.fromisoformat(row.replacement["shipped_at"]), tz)
             if start.isoformat() <= day <= end.isoformat():
                 # Swaps affect cost on dispatch and never generate another sale.
@@ -163,7 +163,7 @@ async def events(db: AsyncSession, start: date, end: date):
             else:
                 refunded_total = (
                     row.refunded_amount
-                    if (row.refunded_amount > 0 or row.campaign_discount_irr > 0)
+                    if (row.refunded_amount is not None and (row.refunded_amount > 0 or row.campaign_discount_irr > 0))
                     else row.amount_irr
                 )
                 forfeited = max(0, row.amount_irr - refunded_total)
@@ -189,12 +189,14 @@ async def events(db: AsyncSession, start: date, end: date):
 
 
 def low_stock_query(limit: int):
+    from app.services import inventory as inv_service
+
     stock = func.count(InventoryItem.id)
     return (
         select(Plan.id, Plan.sku, Product.name, Plan.name.label("variant"), stock.label("quantity"))
         .select_from(Plan)
         .join(Product, Product.id == Plan.product_id)
-        .outerjoin(InventoryItem, and_(InventoryItem.plan_id == Plan.id, InventoryItem.status == "available"))
+        .outerjoin(InventoryItem, and_(InventoryItem.plan_id == Plan.id, inv_service.sellable_stock()))
         .where(
             Plan.is_active,
             Product.is_active,

@@ -4,9 +4,10 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 from app.core.money import MAX_IRR, MAX_USDT_CENTS, ZARINPAL_CEILING
+from app.core.url_safety import validate_safe_media_url
 
 
 class ORMModel(BaseModel):
@@ -23,7 +24,7 @@ class RegisterIn(BaseModel):
 
 class LoginIn(BaseModel):
     email: EmailStr
-    password: str
+    password: str = Field(min_length=1, max_length=128)
 
 
 class TelegramLoginIn(BaseModel):
@@ -398,8 +399,8 @@ class ProductIn(BaseModel):
     name: str = Field(min_length=1,max_length=120)
     brand: str = Field(default="",max_length=60)
     tagline: str = Field(default="", max_length=200)
-    description: str = ""
-    features: list[str] = []
+    description: str = Field(default="", max_length=20000)
+    features: list[str] = Field(default_factory=list, max_length=50)
     accent: str = Field(default="#7DD3FC", max_length=16)
     sort_order: int = Field(default=0,ge=-2147483648,le=2147483647)
     is_active: bool = True
@@ -511,15 +512,20 @@ class PostIn(BaseModel):
     slug: str | None = None
     title: str = Field(min_length=3, max_length=220)
     excerpt: str = Field(default="", max_length=400)
-    content_md: str = ""
-    cover_url: str | None = None
+    content_md: str = Field(default="", max_length=100000)
+    cover_url: str | None = Field(default=None, max_length=500)
     category_id: str | None = None
-    tags: list[str] = []
-    author_name: str = "تیم هوش کارت"
+    tags: list[str] = Field(default_factory=list, max_length=30)
+    author_name: str = Field(default="تیم تحریریه", max_length=120)
     status: Literal["draft", "published"] = "draft"
     published_at: datetime | None = None
-    seo_title: str | None = None
-    seo_description: str | None = None
+    seo_title: str | None = Field(default=None, max_length=160)
+    seo_description: str | None = Field(default=None, max_length=320)
+
+    @field_validator("cover_url")
+    @classmethod
+    def check_cover_url(cls, value: str | None) -> str | None:
+        return validate_safe_media_url(value)
 
 
 class CategoryIn(BaseModel):

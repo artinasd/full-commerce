@@ -18,10 +18,18 @@ from argon2.exceptions import VerifyMismatchError
 from app.core.config import get_settings
 
 _hasher = PasswordHasher()
+_DUMMY_PASSWORD_HASH = _hasher.hash("dummy-timing-equalization-password")
 
 
 def hash_password(password: str) -> str:
     return _hasher.hash(password)
+
+
+def verify_dummy_password(password: str) -> None:
+    try:
+        _hasher.verify(_DUMMY_PASSWORD_HASH, password[:128])
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def verify_password(password: str, password_hash: str) -> bool:
@@ -71,6 +79,8 @@ async def verify_google_id_token(id_token: str, client_id: str) -> dict[str, Any
     except Exception:  # noqa: BLE001
         return None
     if data.get("aud") != client_id:
+        return None
+    if data.get("iss") not in {"accounts.google.com", "https://accounts.google.com"}:
         return None
     if str(data.get("email_verified", "")).lower() != "true":
         return None

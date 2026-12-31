@@ -507,7 +507,7 @@ async def test_encrypted_provider_credentials_never_expose_secrets(client, sessi
                 "password": raw_password,
                 "api_key": raw_key,
                 "sandbox": True,
-                "base_url": "https://tipax-mock.example",
+                "base_url": "https://omtestapi.tipax.ir",
             }
         },
     )

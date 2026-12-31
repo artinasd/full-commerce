@@ -1,6 +1,7 @@
 """Keep public eligibility on is_active and add private resumable imports."""
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision = "f3a4b5c6d7e8"

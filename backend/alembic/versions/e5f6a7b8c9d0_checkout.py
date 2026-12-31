@@ -1,6 +1,7 @@
 """Persist checkout requests, settlement identities and purchased terms."""
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision = "e5f6a7b8c9d0"

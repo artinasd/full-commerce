@@ -94,7 +94,11 @@ async def verify_guest_phone(payload: GuestOtpVerifyIn, session: AsyncSession = 
     import secrets
 
     from app.api.auth import _consume_mobile_otp
+    from app.services.preferences import preferences
 
+    prefs = await preferences(session)
+    if not prefs.auth.mobile_guest_checkout:
+        raise HTTPException(403, "تأیید شماره موبایل برای خرید مهمان غیرفعال است")
     phone = await _consume_mobile_otp(payload.phone, payload.code, "guest_verify", session)
     proof = secrets.token_hex(24)
     await cache.set(f"guest_phone_verified:{phone}:{proof}", "1", ttl=1800)
@@ -113,16 +117,6 @@ async def guest_purchase(
         raise HTTPException(429, "Too many checkouts")
     if payload.payment_method == "wallet" or not payload.address:
         raise HTTPException(403, "Guest checkout requires a shipment and an external payment")
-    verified_guest_phone = None
-    if payload.guest_phone_proof:
-        try:
-            norm_phone = sms.normalize_iran_phone(payload.address.phone)
-        except ValueError as exc:
-            raise HTTPException(422, str(exc)) from None
-        if await cache.get(f"guest_phone_verified:{norm_phone}:{payload.guest_phone_proof}"):
-            verified_guest_phone = norm_phone
-        else:
-            raise HTTPException(401, "تأیید شماره موبایل مهمان معتبر نیست یا منقضی شده است")
     user = await shipping.guest_identity(session, x_guest_token)
     payment_id, prior = await checkout.claim(session, user.id, "guest", payload, idempotency_key)
     if prior:
@@ -130,6 +124,17 @@ async def guest_purchase(
         return await result(session, prior)
     if await session.scalar(select(Order.id).where(Order.user_id == user.id)):
         raise HTTPException(409, "Guest key already used")
+    verified_guest_phone = None
+    if payload.guest_phone_proof:
+        try:
+            norm_phone = sms.normalize_iran_phone(payload.address.phone)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from None
+        # Consume proof atomically so one OTP cannot authorize multiple guest orders.
+        if await cache.compare_delete(f"guest_phone_verified:{norm_phone}:{payload.guest_phone_proof}", "1"):
+            verified_guest_phone = norm_phone
+        else:
+            raise HTTPException(401, "تأیید شماره موبایل مهمان معتبر نیست یا منقضی شده است")
     order, payment = await cart.reserve(
         session, user, payload, payment_id, x_guest_token, verified_guest_phone=verified_guest_phone
     )

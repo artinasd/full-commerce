@@ -1,5 +1,6 @@
 """Store preferences, report event indexes. Historical money is unchanged."""
 import sqlalchemy as sa
+
 from alembic import op
 
 revision = "f4a5b6c7d8e9"

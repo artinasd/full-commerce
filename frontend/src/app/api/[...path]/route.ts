@@ -6,8 +6,10 @@ import { API_INTERNAL } from "@/lib/api";
 import { TOKEN_COOKIE, clientHeaders, saveGuest } from "@/lib/session";
 
 const MAX_UPLOAD_CHUNK = 5 * 1024 ** 2;
+const MAX_MULTIPART_BODY = 12 * 1024 ** 2;
+const MAX_JSON_BODY = 2 * 1024 ** 2;
 
-async function uploadBody(req: NextRequest) {
+async function readBoundedBody(req: NextRequest, limit: number) {
   const reader = req.body?.getReader();
   if (!reader) return new Uint8Array();
   const parts: Uint8Array[] = [];
@@ -17,7 +19,7 @@ async function uploadBody(req: NextRequest) {
       const { done, value } = await reader.read();
       if (done) break;
       length += value.byteLength;
-      if (length > MAX_UPLOAD_CHUNK) {
+      if (length > limit) {
         await reader.cancel();
         return null;
       }
@@ -35,13 +37,32 @@ async function uploadBody(req: NextRequest) {
   return body;
 }
 
+function safeLocation(location: string | null): string | null {
+  if (!location) return null;
+  if (location.startsWith("/") && !location.startsWith("//")) return location;
+  try {
+    const parsed = new URL(location);
+    if (parsed.protocol === "https:" && /(^|\.)zarinpal\.com$/i.test(parsed.hostname)) return location;
+    const site = process.env.FRONTEND_URL;
+    if (site && parsed.origin === new URL(site).origin) return location;
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 async function proxy(req: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
   const { path } = await ctx.params;
-  if (path.some(part => part === ".." || /[?#/\\]/.test(part))) {
+  if (path.some(part => !part || part === "." || part === ".." || /[?#/\\]/.test(part))) {
     return NextResponse.json({}, { status: 400 });
   }
   const route = path.join("/");
-  const target = `${API_INTERNAL}/api/${route}${req.nextUrl.search}`;
+  // Refresh tokens live in HttpOnly cookies and are rotated solely by proxy.ts.
+  if (route === "auth/refresh") {
+    return NextResponse.json({ detail: "Not found" }, { status: 404 });
+  }
+  const encodedRoute = path.map(encodeURIComponent).join("/");
+  const target = `${API_INTERNAL}/api/${encodedRoute}${req.nextUrl.search}`;
   const streaming = req.method === "GET" && (
     route === "account/digital/download" ||
     /^orders\/[a-f0-9-]+\/lines\/[a-f0-9-]+\/access$/.test(route) ||
@@ -84,16 +105,17 @@ async function proxy(req: NextRequest, ctx: { params: Promise<{ path: string[] }
   };
   if (!["GET", "HEAD"].includes(req.method)) {
     if (uploading) {
-      const body = await uploadBody(req);
+      const body = await readBoundedBody(req, MAX_UPLOAD_CHUNK);
       if (!body) return NextResponse.json({detail:"حجم قطعه بیش از حد مجاز است"}, {status:413});
       init.body = body;
     } else if (contentType?.startsWith("multipart/form-data")) {
-      if (Number(req.headers.get("content-length")) > 10 * 1024 * 1024) {
-        return NextResponse.json({}, {status: 413});
-      }
-      init.body = await req.arrayBuffer();
+      const body = await readBoundedBody(req, MAX_MULTIPART_BODY);
+      if (!body) return NextResponse.json({detail:"حجم فایل ارسالی بیش از حد مجاز است"}, {status:413});
+      init.body = body;
     } else {
-      init.body = await req.text();
+      const body = await readBoundedBody(req, MAX_JSON_BODY);
+      if (!body) return NextResponse.json({detail:"حجم درخواست بیش از حد مجاز است"}, {status:413});
+      init.body = body;
     }
   }
 
@@ -109,15 +131,16 @@ async function proxy(req: NextRequest, ctx: { params: Promise<{ path: string[] }
       return new NextResponse(res.body, { status:res.status, headers:forwarded });
     }
     const body = await res.arrayBuffer();
-    const location = res.headers.get("location");
+    const location = safeLocation(res.headers.get("location"));
     const disposition = res.headers.get("content-disposition");
     const publicImage = res.ok && req.method === "GET" && res.headers.get("content-type") === "image/webp" &&
       (/^photos\/[a-f0-9-]+$/.test(path.join("/")) || /^storefront\/media\/[a-f0-9-]+\.webp$/.test(path.join("/")));
     const out = new NextResponse(res.status === 204 ? null : body, {
       status: res.status,
       headers: {
-        ...(disposition ? { "content-disposition": disposition, "x-content-type-options": "nosniff" } : {}),
+        ...(disposition ? { "content-disposition": disposition } : {}),
         ...(location ? { location } : {}),
+        "x-content-type-options": "nosniff",
         "cache-control": publicImage ? res.headers.get("cache-control") ?? "private, no-store" : "private, no-store",
         "content-type": res.headers.get("content-type") ?? "application/json",
       },

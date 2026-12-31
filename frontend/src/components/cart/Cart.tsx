@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ShoppingBag } from "lucide-react";
 import { api, apiFetch, ApiError } from "@/lib/api";
+import { safePaymentUrl } from "@/lib/safe-url";
 import { classic, date, enabled, english, industryEnabled, money, number, store } from "@/lib/store";
 import { physicalModules, type DeliveryQuote, type ReceiptDetails } from "@/lib/industry";
 import { IndustryReceipt } from "@/components/products/IndustryDetails";
@@ -124,7 +125,8 @@ function VariantPicker({row,disabled,choose}:{row:CartItem;disabled:boolean;choo
 
 function redirect(result:OrderCreated) {
   const {order,payment} = result;
-  window.location.assign((payment?.status==="pending" && payment.payment_url) || "/orders/" + order.id);
+  const target = payment?.status==="pending" ? safePaymentUrl(payment.payment_url) : null;
+  window.location.assign(target || "/orders/" + order.id);
 }
 
 const addressFields = [

@@ -163,7 +163,7 @@ async def _execute_tool(session: AsyncSession, user: User, name: str, args: dict
             order = await session.get(Order, order_id)
             if order is None or order.user_id != user.id:
                 return {"error": "سفارش پیدا نشد"}
-            if order.status != "delivered":
+            if order.is_cart or order.status != "delivered":
                 return {"error": "فقط سفارش تحویل‌شده قابل تعویض است"}
             if order.expires_at is not None:
                 expires = order.expires_at if order.expires_at.tzinfo else order.expires_at.replace(tzinfo=UTC)

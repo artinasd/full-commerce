@@ -2,13 +2,15 @@ import { NextResponse, type NextRequest } from "next/server";
 import { classic, enabled, store, english } from "./lib/store";
 import sections from "./lib/store-sections.json";
 import { API_INTERNAL } from "./lib/api";
-import { cookieOptions, referralCookie, REFRESH_COOKIE, type Session, setSession, TOKEN_COOKIE } from "./lib/session";
+import { clientHeaders, cookieOptions, referralCookie, REFRESH_COOKIE, type Session, setSession, TOKEN_COOKIE } from "./lib/session";
 
 const pending = new Map<string, Promise<Session | null>>();
 
-async function rotate(token: string): Promise<Session | null> {
+async function rotate(token: string, req: NextRequest): Promise<Session | null> {
+  const headers = clientHeaders(req);
+  headers.set("content-type", "application/json");
   const result = await fetch(API_INTERNAL + "/api/auth/refresh", {
-    method: "POST", headers: { "x-store-profile": store.id, "content-type": "application/json" },
+    method: "POST", headers,
     body: JSON.stringify({ refresh_token: token }), cache: "no-store", signal: AbortSignal.timeout(10000),
   });
   if ([401, 403, 422].includes(result.status)) return null;
@@ -18,11 +20,17 @@ async function rotate(token: string): Promise<Session | null> {
 
 export async function proxy(req: NextRequest) {
   const { pathname, searchParams } = req.nextUrl;
+  if (!pathname.startsWith("/api/") && /\.(?:png|svg|jpg|webp|woff2)$/i.test(pathname)) {
+    return NextResponse.next();
+  }
   if (pathname.startsWith("/api/") && !["GET", "HEAD", "OPTIONS"].includes(req.method)) {
     const origin = req.headers.get("origin");
     const site = req.headers.get("sec-fetch-site");
-    if ((site && !["same-origin", "none"].includes(site)) ||
-        (origin && origin !== (process.env.FRONTEND_URL || req.nextUrl.protocol + "//" + req.headers.get("host")))) {
+    const expectedOrigin = process.env.FRONTEND_URL
+      ? new URL(process.env.FRONTEND_URL).origin
+      : (process.env.NODE_ENV === "production" ? store.url : req.nextUrl.protocol + "//" + req.headers.get("host"));
+    const isWebhook = pathname.startsWith("/api/payments/webhook/");
+    if (!isWebhook && ((site && !["same-origin", "none"].includes(site)) || (origin && origin !== expectedOrigin))) {
       return NextResponse.json({ detail: english ? "Forbidden" : "درخواست غیرمجاز" }, { status: 403 });
     }
   }
@@ -32,20 +40,23 @@ export async function proxy(req: NextRequest) {
     const allowed = ["", "staff", "cart", "guest", "track", "manifest.webmanifest", "opengraph-image",
       "categories", "brands", "collections", "compare-products", "storefront-preview", "sitemaps", "wishlist", ...sections];
     if (!allowed.includes(section) || (section === "blog" && !enabled("blog")) ||
-        (section === "pay" && !store.providers.includes("crypto"))) {
+        (section === "pay" && !store.providers.includes("crypto")) ||
+        (pathname.startsWith("/dashboard/referral") && !enabled("referrals")) ||
+        (pathname.startsWith("/dashboard/support") && !enabled("ai"))) {
       return new NextResponse(english ? "Page not found" : "صفحه پیدا نشد", { status: 404 });
     }
   }
 
   const refresh = req.cookies.get(REFRESH_COOKIE)?.value;
   let session: Session | null = null;
+  let clearExpiredRefresh = false;
   if (refresh && !req.cookies.has(TOKEN_COOKIE) &&
       !/^\/api\/auth\/(login|logout|register|mobile|migrate-mobile|telegram|google|reset-password|verify-email|forgot-password)/.test(pathname)) {
     let promise = pending.get(refresh);
     if (!promise) {
       // Requests sent before the first Set-Cookie arrives can reach us after
       // the API has consumed the token. Share that result for one second.
-      promise = rotate(refresh).finally(() => {
+      promise = rotate(refresh, req).finally(() => {
         setTimeout(() => pending.delete(refresh), 1000).unref();
       });
       pending.set(refresh, promise);
@@ -58,6 +69,8 @@ export async function proxy(req: NextRequest) {
     if (session) {
       req.cookies.set(TOKEN_COOKIE, session.access_token);
       req.cookies.set(REFRESH_COOKIE, session.refresh_token);
+    } else {
+      clearExpiredRefresh = true;
     }
   }
   const ref = searchParams.get("ref");
@@ -73,6 +86,10 @@ export async function proxy(req: NextRequest) {
   }
   if (saveRef) out.cookies.set(referralCookie, ref, { ...cookieOptions, maxAge: 86400 * 7 });
   if (session) setSession(out, session);
+  else if (clearExpiredRefresh) {
+    out.cookies.set(TOKEN_COOKIE, "", { ...cookieOptions, maxAge: 0 });
+    out.cookies.set(REFRESH_COOKIE, "", { ...cookieOptions, maxAge: 0 });
+  }
   if (["/guest", "/reset-password", "/verify-email"].includes(pathname) || pathname.startsWith("/storefront-preview/")) {
     out.headers.set("Referrer-Policy", "no-referrer");
     out.headers.set("Cache-Control", "private, no-store");
@@ -81,5 +98,5 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/|favicon.ico|robots.txt|sitemap.xml|.*\\.(?:png|svg|jpg|webp|woff2)$).*)"],
+  matcher: ["/((?!_next/|favicon.ico|robots.txt|sitemap.xml).*)"],
 };

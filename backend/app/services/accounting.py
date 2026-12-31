@@ -7,6 +7,7 @@ from typing import Protocol
 from fastapi import HTTPException, Response
 from openpyxl import Workbook
 
+from app.core.url_safety import csv_safe
 from app.services.merchant_reports import events
 
 LABELS = {
@@ -62,10 +63,7 @@ def cell(value):
         return "نامشخص"
     if isinstance(value, int):
         return value if abs(value) < 10**15 else str(value)
-    s = str(value)
-    if s.lstrip().startswith(("=", "+", "-", "@")) or s.startswith(("\t", "\r", "\n")):
-        return "'" + s
-    return s
+    return csv_safe(value)
 
 
 def download(name, sheets, fmt="xlsx"):

@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
@@ -14,7 +15,7 @@ from app.core.config import get_settings
 from app.core.db import get_session
 from app.core.deps import PERMISSIONS, ROLES, get_current_user, require_permissions
 from app.core.money import report_amount, report_sum
-from app.core.security import generate_opaque_token, hash_password, hash_token
+from app.core.security import generate_opaque_token, hash_password, hash_token, verify_password
 from app.models import (
     AuditLog,
     AuthToken,
@@ -267,7 +268,7 @@ async def activate(payload: Activate, session: Session):
         first_name=payload.first_name.strip(),
         email_verified=invitation.emailed,
         email_verified_at=datetime.now(UTC) if invitation.emailed else None,
-        password_hash=hash_password(payload.password),
+        password_hash=await run_in_threadpool(hash_password, payload.password),
         referral_code=await referral.unique_referral_code(session),
     )
     session.add(account)
@@ -697,3 +698,136 @@ async def remove_address(uid: str, key: str, session: Session, actor: Agent):
     return await update_address_book(
         session, actor, await addressable_customer(session, uid), key=key, action="delete"
     )
+
+
+class DeleteAccountIn(Strict):
+    confirm_phrase: Literal["DELETE"]
+    password: str | None = Field(default=None, max_length=128)
+
+
+@router.get("/account/export")
+async def export_my_data(session: Session, actor: Account):
+    """Return a customer-scoped portability export without secrets or internal staff notes."""
+    from app.models import Payment, Review
+
+    orders = list(
+        await session.scalars(
+            select(Order).where(Order.user_id == actor.id).order_by(Order.created_at.desc()).limit(500)
+        )
+    )
+    payments = list(
+        await session.scalars(
+            select(Payment).where(Payment.user_id == actor.id).order_by(Payment.created_at.desc()).limit(500)
+        )
+    )
+    reviews = list(
+        await session.scalars(
+            select(Review).where(Review.user_id == actor.id).order_by(Review.created_at.desc()).limit(200)
+        )
+    )
+    return {
+        "exported_at": datetime.now(UTC).isoformat(),
+        "profile": {
+            "id": actor.id,
+            "email": actor.email,
+            "email_verified": actor.email_verified,
+            "phone": actor.phone,
+            "phone_verified": actor.phone_verified,
+            "first_name": actor.first_name,
+            "wallet_balance_irr": actor.wallet_balance,
+            "marketing_email_opt_in": actor.marketing_email_opt_in,
+            "marketing_sms_opt_in": actor.marketing_sms_opt_in,
+            "created_at": actor.created_at.isoformat() if actor.created_at else None,
+        },
+        "addresses": address_book(actor),
+        "orders": [
+            {
+                "id": o.id,
+                "status": o.status,
+                "currency": o.currency,
+                "amount_irr": o.amount_irr,
+                "product_label": o.product_label,
+                "plan_label": o.plan_label,
+                "created_at": o.created_at.isoformat() if o.created_at else None,
+                "paid_at": o.paid_at.isoformat() if o.paid_at else None,
+            }
+            for o in orders
+        ],
+        "payments": [
+            {
+                "id": p.id,
+                "order_id": p.order_id,
+                "gateway": p.gateway,
+                "status": p.status,
+                "currency": p.currency,
+                "amount": p.amount,
+                "created_at": p.created_at.isoformat() if p.created_at else None,
+            }
+            for p in payments
+        ],
+        "reviews": [
+            {
+                "id": r.id,
+                "product_id": r.product_id,
+                "rating": r.rating,
+                "title": r.title,
+                "body": r.body,
+                "status": r.status,
+                "created_at": r.created_at.isoformat() if r.created_at else None,
+            }
+            for r in reviews
+        ],
+    }
+
+
+@router.post("/account/delete")
+async def delete_my_account(payload: DeleteAccountIn, session: Session, actor: Account):
+    """Anonymize a customer account while preserving immutable order, payment, and accounting snapshots."""
+    from app.models import StockAlert
+    from app.models.baskets import CustomerCart
+    from app.models.experience import ExperienceItem
+
+    if actor.is_admin:
+        raise HTTPException(409, "حساب مدیران و کارکنان از این مسیر قابل حذف نیست")
+    locked = await session.get(User, actor.id, with_for_update=True)
+    if not locked or not locked.is_active:
+        raise HTTPException(404, "حساب پیدا نشد")
+    if locked.password_hash:
+        if not payload.password or not await run_in_threadpool(verify_password, payload.password, locked.password_hash):
+            raise HTTPException(403, "رمز عبور فعلی صحیح نیست")
+    open_orders = await session.scalar(
+        select(func.count(Order.id)).where(
+            Order.user_id == locked.id,
+            Order.status.in_(("pending", "awaiting_payment", "processing", "shipped", "payment_review")),
+        )
+    )
+    if open_orders:
+        raise HTTPException(409, "تا پیش از تعیین تکلیف سفارش‌های باز، امکان حذف حساب وجود ندارد")
+    # Preserve order/payment/invoice history for tax and accounting compliance while scrubbing personal identifiers.
+    now = datetime.now(UTC)
+    locked.email = None
+    locked.email_verified = False
+    locked.email_verified_at = None
+    locked.phone = None
+    locked.phone_verified = False
+    locked.first_name = "کاربر حذف‌شده"
+    locked.password_hash = None
+    locked.google_sub = None
+    locked.telegram_id = None
+    locked.telegram_username = None
+    locked.encrypted_addresses = None
+    locked.tags = []
+    locked.marketing_email_opt_in = False
+    locked.marketing_sms_opt_in = False
+    locked.is_active = False
+    locked.session_version += 1
+    await session.execute(
+        update(AuthToken).where(AuthToken.user_id == locked.id, AuthToken.revoked_at.is_(None)).values(revoked_at=now)
+    )
+    await session.execute(delete(CustomerCart).where(CustomerCart.user_id == locked.id))
+    await session.execute(delete(ExperienceItem).where(ExperienceItem.user_id == locked.id))
+    await session.execute(delete(StockAlert).where(StockAlert.user_id == locked.id))
+    await session.execute(delete(CustomerNote).where(CustomerNote.customer_id == locked.id))
+    audit.log(session, locked.id, "account_deleted", entity="user", entity_id=locked.id)
+    await commit(session)
+    return {"ok": True, "message": "حساب کاربری شما غیرفعال و اطلاعات شخصی آن حذف شد."}

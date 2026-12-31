@@ -30,8 +30,8 @@ function location(path: string) {
 
 export async function sitemapIndex() {
   const [products, posts] = await Promise.all([
-    serverFetch<ProductSlugs>("/catalog/slugs?page_size=1", { revalidate: 60 }),
-    enabled("blog") ? serverFetch<PostList>("/blog/posts?limit=1", { revalidate: 60 }) : null,
+    serverFetch<ProductSlugs>("/catalog/slugs?page_size=1", { revalidate: 60 }).catch(() => null),
+    enabled("blog") ? serverFetch<PostList>("/blog/posts?limit=1", { revalidate: 60 }).catch(() => null) : null,
   ]);
   const pages = (kind: string, total: number, size: number) => Array.from(
     { length: Math.ceil(total / size) }, (_, index) => "/sitemaps/" + kind + "-" + (index + 1) + ".xml",

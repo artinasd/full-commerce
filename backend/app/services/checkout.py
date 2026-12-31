@@ -147,7 +147,7 @@ async def claim(
             item["customizations_fingerprint"] = hmac.digest(
                 get_settings().secret_key.encode(), json.dumps(customizations, sort_keys=True).encode(), "sha256"
             ).hex()
-    for field in ("address", "customer_note"):
+    for field in ("address", "customer_note", "guest_phone_proof"):
         private_value = request.pop(field, None)
         if private_value:
             request[f"{field}_fingerprint"] = hmac.digest(

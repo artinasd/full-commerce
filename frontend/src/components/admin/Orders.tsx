@@ -142,6 +142,14 @@ function OrderDetails({order:r,financial,close,dispatch,done}:{order:Row;financi
   const [carrierCode,setCarrierCode]=useState<"manual"|"tipax"|"iran_post">("manual");
   const [bookingBusy,setBookingBusy]=useState(false);
   const [bookingErr,setBookingErr]=useState("");
+  const [actionForm,setActionForm]=useState<
+    | {kind:"cod_collect"}
+    | {kind:"cod_fail"}
+    | {kind:"resolve"; paymentId:string; action:"fulfill"|"credit_wallet"|"reverse_gateway"|"external_refund"}
+  >();
+  const [actionRef,setActionRef]=useState("");
+  const [actionMethod,setActionMethod]=useState<"pos"|"cash"|"bank_transfer"|"carrier">("pos");
+  const [actionText,setActionText]=useState("");
   const path=base+"/orders/"+r.id;
   const {data:d,failure}=usePeople<Details>(path,version);
   const {data:trackData}=usePeople<{shipments:{id:string;carrier_code:string;carrier_label:string;direction:string;tracking_number:string|null;status:string;status_label:string}[]}>(r.shipment?"/orders/"+r.id+"/tracking":"",version);
@@ -192,17 +200,60 @@ function OrderDetails({order:r,financial,close,dispatch,done}:{order:Row;financi
             <>
               {financial && (
                 <button type="button" className="m-primary" disabled={busy} onClick={()=>{
-                  const ref = prompt("شماره مرجع رسید پوز یا تسویه حامل:");
-                  if (ref) void change("POST", base + "/cod/" + r.id, { action: "collect_and_deliver", reference: ref, collection_method: "pos" });
+                  setActionRef(""); setActionMethod("pos"); setActionForm({kind:"cod_collect"});
                 }}>ثبت وصول و تحویل در محل</button>
               )}
               <button type="button" disabled={busy} onClick={()=>{
-                const reason = prompt("علت عدم موفقیت در تحویل:");
-                if (reason) void change("POST", base + "/cod/" + r.id, { action: "fail_delivery", reason, restock: true });
+                setActionText(""); setActionForm({kind:"cod_fail"});
               }}>ثبت عدم تحویل</button>
             </>
           )}
         </div>
+        {actionForm && (
+          <form className="m-card ops-stack" onSubmit={e=>{
+            e.preventDefault();
+            if (actionForm.kind==="cod_collect") {
+              void change("POST", base + "/cod/" + r.id, { action: "collect_and_deliver", reference: actionRef.trim(), collection_method: actionMethod });
+            } else if (actionForm.kind==="cod_fail") {
+              void change("POST", base + "/cod/" + r.id, { action: "fail_delivery", reason: actionText.trim(), restock: true });
+            } else {
+              void change("POST", base + "/payments/" + actionForm.paymentId + "/resolve", {
+                action: actionForm.action,
+                evidence: actionText.trim(),
+                ...(actionForm.action==="external_refund" ? { reference: actionRef.trim() } : {}),
+                reason: actionForm.action==="fulfill" ? "تحویل سفارش پس از بررسی"
+                  : actionForm.action==="credit_wallet" ? "استرداد به کیف پول"
+                  : actionForm.action==="reverse_gateway" ? "ریورس درگاه" : "استرداد بانکی دستی",
+              });
+            }
+            setActionForm(undefined);
+          }}>
+            {actionForm.kind==="cod_collect" && <>
+              <Field label="روش وصول">
+                <select value={actionMethod} onChange={e=>setActionMethod(e.target.value as "pos"|"cash"|"bank_transfer"|"carrier")}>
+                  <option value="pos">کارت‌خوان (POS)</option>
+                  <option value="cash">نقدی</option>
+                  <option value="bank_transfer">کارت‌به‌کارت / شبا</option>
+                  <option value="carrier">تسویه شرکت حمل</option>
+                </select>
+              </Field>
+              <Field label="شماره مرجع رسید یا تسویه"><input required minLength={3} maxLength={120} value={actionRef} onChange={e=>setActionRef(e.target.value)}/></Field>
+            </>}
+            {actionForm.kind==="cod_fail" && (
+              <Field label="علت عدم موفقیت در تحویل"><input required minLength={3} maxLength={300} value={actionText} onChange={e=>setActionText(e.target.value)}/></Field>
+            )}
+            {actionForm.kind==="resolve" && <>
+              {actionForm.action==="external_refund" && (
+                <Field label="شماره پیگیری شبا / استرداد بانکی"><input required minLength={3} maxLength={125} value={actionRef} onChange={e=>setActionRef(e.target.value)}/></Field>
+              )}
+              <Field label="مستند و توضیح تعیین تکلیف"><input required minLength={5} maxLength={300} value={actionText} onChange={e=>setActionText(e.target.value)}/></Field>
+            </>}
+            <div className="m-row">
+              <button className="m-primary" type="submit" disabled={busy}>ثبت</button>
+              <button type="button" onClick={()=>setActionForm(undefined)}>انصراف</button>
+            </div>
+          </form>
+        )}
         {bookingErr&&<p role="alert">{bookingErr}</p>}
         {trackData?.shipments && trackData.shipments.length>0 && (
           <section>
@@ -241,25 +292,12 @@ function OrderDetails({order:r,financial,close,dispatch,done}:{order:Row;financi
         {financial&&<section><h3>تراکنش‌ها</h3>{d.payments.map(p=><div key={p.id} className="ops-entry">
           {statusText(p.gateway)} · {received(p)} · {statusText(p.status)} · {showDate(p.verified_at||p.created_at)}
           <small className="ops-meta">شناسه <bdi>{p.id}</bdi> · مرجع <bdi>{p.reference||"—"}</bdi></small>
-          {(p.status==="payment_review" || r.status==="payment_review") && (
+          {p.status==="payment_review" && (
             <div className="m-row">
-              <button type="button" disabled={busy} onClick={()=>{
-                const evidence = prompt("توضیح و مستند تعیین تکلیف (حداقل ۵ کاراکتر):");
-                if (evidence) void change("POST", base + "/payments/" + p.id + "/resolve", { action: "fulfill", evidence, reason: "تحویل سفارش پس از بررسی" });
-              }}>تحویل سفارش</button>
-              <button type="button" disabled={busy} onClick={()=>{
-                const evidence = prompt("مستند شارژ کیف پول:");
-                if (evidence) void change("POST", base + "/payments/" + p.id + "/resolve", { action: "credit_wallet", evidence, reason: "استرداد به کیف پول" });
-              }}>شارژ کیف پول</button>
-              <button type="button" disabled={busy} onClick={()=>{
-                const evidence = prompt("مستند ریورس زرین‌پال:");
-                if (evidence) void change("POST", base + "/payments/" + p.id + "/resolve", { action: "reverse_gateway", evidence, reason: "ریورس درگاه" });
-              }}>ریورس درگاه</button>
-              <button type="button" disabled={busy} onClick={()=>{
-                const reference = prompt("شماره پیگیری شبا / استرداد بانکی:");
-                const evidence = reference ? prompt("مستند و توضیح:") : null;
-                if (reference && evidence) void change("POST", base + "/payments/" + p.id + "/resolve", { action: "external_refund", reference, evidence, reason: "استرداد بانکی دستی" });
-              }}>ثبت استرداد بانکی</button>
+              <button type="button" disabled={busy} onClick={()=>{ setActionText(""); setActionForm({kind:"resolve", paymentId:p.id, action:"fulfill"}); }}>تحویل سفارش</button>
+              <button type="button" disabled={busy} onClick={()=>{ setActionText(""); setActionForm({kind:"resolve", paymentId:p.id, action:"credit_wallet"}); }}>شارژ کیف پول</button>
+              <button type="button" disabled={busy} onClick={()=>{ setActionText(""); setActionForm({kind:"resolve", paymentId:p.id, action:"reverse_gateway"}); }}>ریورس درگاه</button>
+              <button type="button" disabled={busy} onClick={()=>{ setActionRef(""); setActionText(""); setActionForm({kind:"resolve", paymentId:p.id, action:"external_refund"}); }}>ثبت استرداد بانکی</button>
             </div>
           )}
         </div>)}</section>}

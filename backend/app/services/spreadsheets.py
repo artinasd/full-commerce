@@ -12,12 +12,29 @@ from openpyxl.styles import Font, PatternFill
 from openpyxl.utils import get_column_letter
 from openpyxl.utils.cell import coordinate_to_tuple
 
+from app.core.url_safety import csv_safe
+
 MAX_BYTES = 2 * 1024**2
 MAX_ROWS = 500
 MAX_COLUMNS = 32
 MAX_XML = 12 * 1024**2
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 CONTROL = re.compile(r"[\x00-\x08\x0B\x0C\x0E-\x1F]")
+
+
+class _BoundedStream:
+    """Count actual decompressed bytes read from a ZIP entry against a shared budget."""
+
+    def __init__(self, raw, budget: list[int]):
+        self._raw = raw
+        self._budget = budget
+
+    def read(self, size: int = -1) -> bytes:
+        chunk = self._raw.read(size)
+        self._budget[0] += len(chunk)
+        if self._budget[0] > MAX_XML:
+            raise ValueError("Decompressed XML budget exceeded")
+        return chunk
 
 
 def _workbook_rows(data):
@@ -31,6 +48,7 @@ def _workbook_rows(data):
             or sum(p.file_size for p in parts) > MAX_XML
         ):
             raise ValueError
+        budget = [0]
         for part in parts:
             path = part.filename.lower()
             if path.endswith("/") or path.endswith((".jpeg", ".png", ".jpg")):
@@ -41,7 +59,8 @@ def _workbook_rows(data):
                 or path.startswith(("xl/externallinks/", "xl/embeddings/", "xl/activex/"))
             ):
                 raise ValueError
-            with archive.open(part) as stream:
+            with archive.open(part) as raw_stream:
+                stream = _BoundedStream(raw_stream, budget)
                 count = 0
                 for _, elem in iterparse(stream, forbid_dtd=True):
                     count += 1
@@ -128,12 +147,7 @@ def file_bytes(headers, rows, extension):
         writer = csv.writer(output, quoting=csv.QUOTE_ALL)
         writer.writerow(headers)
         for row in rows:
-            writer.writerow(
-                "'" + v
-                if isinstance(v, str) and v.lstrip().startswith(("=", "+", "-", "@", "＝", "＋", "－", "＠"))
-                else v
-                for v in row
-            )
+            writer.writerow(csv_safe(v) if isinstance(v, str) else v for v in row)
         return output.getvalue().encode("utf-8-sig")
     book = Workbook()
     sheet = book.active

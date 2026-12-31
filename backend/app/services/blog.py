@@ -58,8 +58,14 @@ async def list_posts(
     if category_slug:
         conditions.append(Post.category.has(PostCategory.slug == category_slug))
     if query:
-        like = f"%{query.strip()}%"
-        conditions.append(or_(Post.title.ilike(like), Post.excerpt.ilike(like), Post.content_md.ilike(like)))
+        term = query.strip()
+        conditions.append(
+            or_(
+                Post.title.icontains(term, autoescape=True),
+                Post.excerpt.icontains(term, autoescape=True),
+                Post.content_md.icontains(term, autoescape=True),
+            )
+        )
     for condition in conditions:
         stmt = stmt.where(condition)
         count_stmt = count_stmt.where(condition)
@@ -72,7 +78,10 @@ async def list_posts(
 async def get_post(session: AsyncSession, slug: str, *, include_drafts: bool = False) -> Post | None:
     stmt = select(Post).where(Post.slug == slug)
     if not include_drafts:
-        stmt = stmt.where(Post.status == "published")
+        stmt = stmt.where(
+            Post.status == "published",
+            or_(Post.published_at.is_(None), Post.published_at <= datetime.now(UTC)),
+        )
     return await session.scalar(stmt)
 
 

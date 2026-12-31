@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import smtplib
+import ssl
 from email.message import EmailMessage
 
 from app.core.config import get_settings
@@ -22,15 +23,16 @@ def _send_sync(to: str, subject: str, text: str, html: str | None) -> bool:
     if html:
         message.add_alternative(html, subtype="html")
     try:
+        tls_context = ssl.create_default_context()
         if settings.smtp_use_ssl:
-            with smtplib.SMTP_SSL(settings.smtp_host, settings.smtp_port, timeout=15) as server:
+            with smtplib.SMTP_SSL(settings.smtp_host, settings.smtp_port, timeout=15, context=tls_context) as server:
                 if settings.smtp_username:
                     server.login(settings.smtp_username, settings.smtp_password)
                 server.send_message(message)
         else:
             with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=15) as server:
                 if settings.smtp_use_tls:
-                    server.starttls()
+                    server.starttls(context=tls_context)
                 if settings.smtp_username:
                     server.login(settings.smtp_username, settings.smtp_password)
                 server.send_message(message)

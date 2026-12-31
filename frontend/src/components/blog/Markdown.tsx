@@ -207,7 +207,7 @@ export function Markdown({ content, anchorPrefix = "section" }: { content: strin
       const k = key++;
       blocks.push(
         <div key={k} className="glass my-6 overflow-x-auto rounded-[20px]">
-          <table className="w-full min-w-[420px] text-right text-[15px]">
+          <table className="w-full min-w-[420px] text-start text-[15px]">
             <thead className="border-b border-[var(--separator)] bg-[var(--surface-2)] text-sm text-ink-muted">
               <tr>
                 {header.map((cell, ci) => (

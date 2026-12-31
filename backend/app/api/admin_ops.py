@@ -47,7 +47,7 @@ def notification_view(item: Notification, viewer: User) -> NotificationOut:
 @router.get("/notifications", response_model=list[NotificationOut])
 async def list_notifications(
     status_filter: str | None = Query(default=None, alias="status"),
-    limit: int = Query(default=100, le=500),
+    limit: int = Query(default=100, ge=1, le=500),
     session: AsyncSession = Depends(get_session),
     admin: User = Depends(require_permissions("settings")),
 ) -> list[NotificationOut]:
@@ -306,7 +306,7 @@ async def retry_all_failed(
 
 @router.get("/audit-logs", response_model=list[AuditLogOut], dependencies=[Depends(require_permissions("staff"))])
 async def list_audit_logs(
-    limit: int = Query(default=100, le=500),
+    limit: int = Query(default=100, ge=1, le=500),
     session: AsyncSession = Depends(get_session),
 ) -> list[AuditLogOut]:
     rows = (await session.execute(select(AuditLog).order_by(AuditLog.created_at.desc()).limit(limit))).scalars().all()

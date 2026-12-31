@@ -133,7 +133,13 @@ class KavenegarSmsAdapter(SmsProviderAdapter):
                             "message": f"کد تایید {store_name}: {code}",
                         },
                     )
-                return resp.status_code == 200
+                if resp.status_code != 200:
+                    return False
+                try:
+                    body = resp.json()
+                    return isinstance(body, dict) and (body.get("return") or {}).get("status") == 200
+                except ValueError:
+                    return False
         except Exception:  # noqa: BLE001
             logger.warning("Kavenegar OTP SMS send failed")
             return False
@@ -148,7 +154,13 @@ class KavenegarSmsAdapter(SmsProviderAdapter):
                 if self.sender:
                     data["sender"] = self.sender
                 resp = await client.post(url, data=data)
-                return resp.status_code == 200
+                if resp.status_code != 200:
+                    return False
+                try:
+                    body = resp.json()
+                    return isinstance(body, dict) and (body.get("return") or {}).get("status") == 200
+                except ValueError:
+                    return False
         except Exception:  # noqa: BLE001
             logger.warning("Kavenegar transactional SMS send failed")
             return False
@@ -211,7 +223,13 @@ class MelipayamakSmsAdapter(SmsProviderAdapter):
                     f"https://console.melipayamak.com/api/send/otp/{self.api_key}",
                     json={"to": phone, "args": [code]},
                 )
-                return resp.status_code == 200
+                if resp.status_code != 200:
+                    return False
+                try:
+                    body = resp.json()
+                    return isinstance(body, dict) and bool(body.get("code") or body.get("recId") or body.get("status") in {"success", "ok", 1, "1"})
+                except ValueError:
+                    return False
         except Exception:  # noqa: BLE001
             logger.warning("Melipayamak OTP SMS send failed")
             return False
@@ -228,7 +246,13 @@ class MelipayamakSmsAdapter(SmsProviderAdapter):
                     f"https://console.melipayamak.com/api/send/simple/{self.api_key}",
                     json=payload,
                 )
-                return resp.status_code == 200
+                if resp.status_code != 200:
+                    return False
+                try:
+                    body = resp.json()
+                    return isinstance(body, dict) and bool(body.get("recId") or body.get("status") in {"success", "ok", 1, "1"})
+                except ValueError:
+                    return False
         except Exception:  # noqa: BLE001
             logger.warning("Melipayamak transactional SMS send failed")
             return False

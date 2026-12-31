@@ -429,12 +429,16 @@ async def _category_descendants(session: AsyncSession, seed_ids: set[str]) -> se
 async def _slot_counts(session: AsyncSession, method_id: str, dates: list[str]) -> dict[tuple[str, str], int]:
     if not dates:
         return {}
+    date_set = set(dates)
     counts: dict[tuple[str, str], int] = {}
+    # Bound the scan to orders created within the active scheduling horizon rather than full history.
+    horizon_cutoff = datetime.now(UTC) - timedelta(days=65)
     stmt = (
         select(Shipment.shipping_snapshot)
         .join(Order, Order.id == Shipment.order_id)
         .where(
             Order.status.notin_(("cancelled", "expired")),
+            Order.created_at >= horizon_cutoff,
             Shipment.shipping_snapshot.is_not(None),
         )
     )
@@ -446,7 +450,7 @@ async def _slot_counts(session: AsyncSession, method_id: str, dates: list[str]) 
                 continue
             s_date = grp.get("slot_date")
             s_id = grp.get("slot_id")
-            if s_date in dates and s_id:
+            if s_date in date_set and s_id:
                 key = (s_date, s_id)
                 counts[key] = counts.get(key, 0) + 1
     return counts

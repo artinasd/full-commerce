@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.cache import cache
+from app.core.config import get_settings
 from app.core.db import get_session
 from app.services import locations, postal_verification
 from app.services.preferences import preferences
@@ -47,6 +48,8 @@ async def search_iran_locations(
 
 @router.post("/postal/verify")
 async def verify_postal(payload: PostalVerifyIn, request: Request, session: Session):
+    if "physical" not in get_settings().store.commerce.fulfillments:
+        raise HTTPException(404, "Not found")
     ip = request.client.host if request.client else "unknown"
     if await cache.incr(f"locations:postal:{ip}", 60) > 20:
         raise HTTPException(429, "تعداد درخواست‌ها زیاد است؛ کمی بعد دوباره تلاش کنید")

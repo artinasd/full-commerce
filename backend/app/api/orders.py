@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hmac
 from datetime import UTC, datetime
 from html import escape
 from zoneinfo import ZoneInfo
@@ -147,17 +148,19 @@ async def guest_order_lookup(
     session: AsyncSession = Depends(get_session),
 ) -> dict:
     client_ip = request.client.host if request.client else "unknown"
+    order_key = payload.order_id.strip()
     attempts = await cache.incr(f"orders:lookup:{client_ip}", ttl=60)
-    if attempts > 10:
+    order_attempts = await cache.incr(f"orders:lookup_id:{order_key}", ttl=300)
+    if attempts > 10 or order_attempts > 15:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="تعداد درخواست‌های پیگیری زیاد است؛ کمی صبر کنید",
         )
-    order = await session.get(Order, payload.order_id.strip())
+    order = await session.get(Order, order_key)
     if order is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="سفارش پیدا نشد")
     owner = await session.get(User, order.user_id)
-    if owner is None or (owner.email or "").lower() != str(payload.email).lower().strip():
+    if owner is None or not hmac.compare_digest((owner.email or "").lower(), str(payload.email).lower().strip()):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="سفارش پیدا نشد")
     plan = await session.get(Plan, order.plan_id)
     product = await session.get(Product, plan.product_id) if plan else None

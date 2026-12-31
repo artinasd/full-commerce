@@ -8,7 +8,7 @@ import time
 import uuid
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
@@ -16,6 +16,8 @@ from app.api.router import api_router
 from app.core.cache import cache
 from app.core.config import get_settings
 from app.core.db import Base, dispose_engine, get_engine, get_session_factory
+from app.core.deps import get_optional_user, permissions_for
+from app.models import User
 from app.services import checkout, rates
 from app.services.worker import worker_loop
 
@@ -42,9 +44,14 @@ async def lifespan(app: FastAPI):
     finally:
         stop_event.set()
         if worker_task is not None:
-            worker_task.cancel()
             try:
-                await worker_task
+                await asyncio.wait_for(worker_task, timeout=15)
+            except TimeoutError:
+                worker_task.cancel()
+                try:
+                    await worker_task
+                except (asyncio.CancelledError, Exception):  # noqa: BLE001
+                    pass
             except (asyncio.CancelledError, Exception):  # noqa: BLE001
                 pass
         await cache.close()
@@ -56,7 +63,8 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title=f"{settings.store.name} API",
         version="1.0.0",
-        docs_url="/docs" if not settings.is_production else None,
+        docs_url=None if settings.is_production else "/docs",
+        openapi_url=None if settings.is_production else "/openapi.json",
         redoc_url=None,
         lifespan=lifespan,
     )
@@ -67,8 +75,16 @@ def create_app() -> FastAPI:
         CORSMiddleware,
         allow_origins=allowed_origins,
         allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=[
+            "Authorization",
+            "Content-Type",
+            "Idempotency-Key",
+            "X-Guest-Token",
+            "X-Request-ID",
+            "X-Store-Profile",
+            "X-Cart-Revision",
+        ],
     )
     @app.middleware("http")
     async def correlate(request, call_next):
@@ -81,6 +97,9 @@ def create_app() -> FastAPI:
             response = await call_next(request)
             status = response.status_code
             response.headers["X-Request-ID"] = uid
+            response.headers.setdefault("X-Content-Type-Options", "nosniff")
+            response.headers.setdefault("Referrer-Policy", "no-referrer")
+            response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
             return response
         finally:
             # Use route templates only. Never log query strings, tokens, addresses or payment identifiers.
@@ -107,7 +126,9 @@ def create_app() -> FastAPI:
 
     @app.get("/healthz/deep")
     @app.get("/api/healthz/deep")
-    async def healthz_deep() -> dict:
+    async def healthz_deep(user: User | None = Depends(get_optional_user)) -> dict:
+        if settings.is_production and (user is None or "settings" not in permissions_for(user)):
+            raise HTTPException(404, "Not found")
         checks: dict[str, dict] = {}
         try:
             async with get_session_factory()() as session:

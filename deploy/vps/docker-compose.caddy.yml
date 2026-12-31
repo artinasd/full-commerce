@@ -1,0 +1,23 @@
+# Shared reverse proxy running ONCE per VPS to host multiple independent merchant stacks.
+# Create the shared bridge network once: docker network create shop_edge
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile.shared:/etc/caddy/Caddyfile:ro
+      - caddy_shared_data:/data
+      - caddy_shared_config:/config
+    networks:
+      - shop_edge
+
+networks:
+  shop_edge:
+    external: true
+
+volumes:
+  caddy_shared_data:
+  caddy_shared_config:

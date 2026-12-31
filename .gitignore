@@ -31,6 +31,7 @@ next-env.d.ts
 *.db
 *.sqlite3
 .backups/
+deployments/
 uploads/
 private-digital/
 

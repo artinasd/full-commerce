@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -184,9 +184,15 @@ async def delete_promo(
 async def create_stock_alert(
     slug: str,
     payload: StockAlertIn,
+    request: Request,
     user: User | None = Depends(get_optional_user),
     session: AsyncSession = Depends(get_session),
 ) -> dict:
+    from app.core.cache import cache
+
+    ip = request.client.host if request.client else "unknown"
+    if await cache.incr(f"stock_alert:ip:{ip}", 300) > 15:
+        raise HTTPException(status_code=429, detail="تعداد درخواست‌های اطلاع‌رسانی زیاد است؛ کمی صبر کنید")
     # Serialize duplicate signups and check eligibility while holding the product lock.
     product = await session.scalar(select(Product).where(Product.slug == slug, public_offer()).with_for_update())
     if product is None:

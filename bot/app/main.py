@@ -78,6 +78,7 @@ async def run_webhook(bot: Bot, dp: Dispatcher) -> None:
 
 
 async def run_polling(bot: Bot, dp: Dispatcher) -> None:
+    await bot.delete_webhook(drop_pending_updates=False)
     await set_commands(bot)
     try:
         await dp.start_polling(bot)

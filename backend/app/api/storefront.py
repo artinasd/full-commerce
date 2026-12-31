@@ -195,6 +195,10 @@ async def list_media(db: Session, actor: Manager, offset: Annotated[int, Field(g
 
 @router.post("/admin/storefront/media", status_code=201)
 async def upload_media(request: Request, db: Session, actor: Manager):
+    raw_len = request.headers.get("content-length")
+    if raw_len is not None:
+        if not raw_len.isdigit() or int(raw_len) > 10 * 1024 * 1024:
+            raise HTTPException(413, "حجم تصویر باید حداکثر ۸ مگابایت باشد")
     async with request.form(max_files=1, max_fields=1) as form:
         upload, alt = form.get("file"), form.get("alt", "")
         if not isinstance(upload, UploadFile) or not upload.size or upload.size > photos.MAX_BYTES:

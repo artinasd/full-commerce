@@ -5,6 +5,7 @@ import secrets
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
+from fastapi.concurrency import run_in_threadpool
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from sqlalchemy import select, update
@@ -21,6 +22,7 @@ from app.core.security import (
     generate_opaque_token,
     hash_password,
     hash_token,
+    verify_dummy_password,
     verify_google_id_token,
     verify_password,
     verify_telegram_init_data,
@@ -56,7 +58,7 @@ _optional_bearer = HTTPBearer(auto_error=False)
 class MigrateMobileIn(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     email: EmailStr
-    password: str
+    password: str = Field(min_length=1, max_length=128)
     phone: str = Field(min_length=10, max_length=24)
     code: str = Field(min_length=4, max_length=10)
 
@@ -268,13 +270,19 @@ async def login(
     client_ip = request.client.host if request.client else "unknown"
     email = payload.email.lower().strip()
     attempts = await cache.incr(f"auth:login:{client_ip}:{email}", ttl=60)
-    if attempts > 10:
+    ip_attempts = await cache.incr(f"auth:login_ip:{client_ip}", ttl=60)
+    acct_attempts = await cache.incr(f"auth:login_acct:{email}", ttl=60)
+    if attempts > 10 or ip_attempts > 40 or acct_attempts > 25:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="تعداد تلاش‌های ورود زیاد است؛ یک دقیقه صبر کنید",
         )
     user = await session.scalar(select(User).where(User.email == email))
-    if user is None or not user.password_hash or not verify_password(payload.password, user.password_hash):
+    if user is None or not user.password_hash:
+        await run_in_threadpool(verify_dummy_password, payload.password)
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="ایمیل یا رمز عبور اشتباه است")
+    ok = await run_in_threadpool(verify_password, payload.password, user.password_hash)
+    if not ok:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="ایمیل یا رمز عبور اشتباه است")
     if not user.is_active:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="حساب کاربری شما مسدود شده است")
@@ -308,6 +316,8 @@ async def _issue_mobile_otp(
     prefs = await preferences(session)
     if require_login_mode and purpose == "login" and prefs.auth.login_mode == "email_only":
         raise HTTPException(status_code=403, detail="ورود با شماره موبایل در این فروشگاه غیرفعال است")
+    if purpose == "guest_verify" and not prefs.auth.mobile_guest_checkout:
+        raise HTTPException(status_code=403, detail="تأیید شماره موبایل برای خرید مهمان غیرفعال است")
     try:
         phone = sms.normalize_iran_phone(phone_raw)
     except ValueError as exc:
@@ -432,12 +442,27 @@ async def verify_mobile_otp(
 @router.post("/migrate-mobile", response_model=TokenOut)
 async def migrate_mobile(
     payload: MigrateMobileIn,
+    request: Request,
     session: AsyncSession = Depends(get_session),
 ) -> TokenOut:
     """Link a verified Iranian mobile number to an existing email/password account."""
+    if not get_settings().sms_enabled:
+        raise HTTPException(status_code=503, detail="ورود پیامکی فعال نیست")
+    client_ip = request.client.host if request.client else "unknown"
     email = payload.email.lower().strip()
+    if (
+        await cache.incr(f"auth:migrate:{client_ip}:{email}", ttl=300) > 10
+        or await cache.incr(f"auth:migrate_ip:{client_ip}", ttl=300) > 30
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="تعداد تلاش‌ها زیاد است؛ چند دقیقه صبر کنید",
+        )
     user = await session.scalar(select(User).where(User.email == email))
-    if user is None or not user.password_hash or not verify_password(payload.password, user.password_hash):
+    if user is None or not user.password_hash:
+        await run_in_threadpool(verify_dummy_password, payload.password)
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="ایمیل یا رمز عبور اشتباه است")
+    if not await run_in_threadpool(verify_password, payload.password, user.password_hash):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="ایمیل یا رمز عبور اشتباه است")
     if not user.is_active:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="حساب کاربری شما مسدود شده است")
@@ -472,8 +497,12 @@ async def verify_link_phone(
     taken = await session.scalar(select(User).where(User.phone == phone, User.id != user.id))
     if taken is not None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="این شماره موبایل قبلاً ثبت شده است")
+    replacing_verified = bool(user.phone_verified and user.phone and user.phone != phone)
     user.phone = phone
     user.phone_verified = True
+    if replacing_verified:
+        user.session_version += 1
+        await _revoke_user_sessions_and_resets(session, user.id)
     audit.log(session, user.id, "phone_linked", entity="user", entity_id=user.id)
     await session.commit()
     return UserOut.model_validate(user)
@@ -489,10 +518,10 @@ async def link_email(
     taken = await session.scalar(select(User).where(User.email == email, User.id != user.id))
     if taken is not None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="این ایمیل قبلاً ثبت شده است")
-    if user.email and user.email.lower() != email:
-        raise HTTPException(status_code=409, detail="برای این حساب قبلاً ایمیل ثبت شده است")
+    if user.email or user.password_hash:
+        raise HTTPException(status_code=409, detail="برای این حساب قبلاً ایمیل یا رمز عبور ثبت شده است")
     user.email = email
-    user.password_hash = hash_password(payload.password)
+    user.password_hash = await run_in_threadpool(hash_password, payload.password)
     user.email_verified = False
     settings = get_settings()
     if settings.email_enabled:
@@ -529,7 +558,7 @@ async def mobile_recover_password(
     )
     if user is None:
         raise HTTPException(status_code=404, detail="حساب تأییدشده‌ای با این شماره موبایل پیدا نشد")
-    user.password_hash = hash_password(payload.new_password)
+    user.password_hash = await run_in_threadpool(hash_password, payload.new_password)
     user.session_version += 1
     await _revoke_user_sessions_and_resets(session, user.id)
     audit.log(session, user.id, "mobile_password_reset", entity="user", entity_id=user.id)
@@ -598,6 +627,25 @@ async def logout(
     return {"ok": True}
 
 
+@router.post("/logout-all")
+async def logout_all(
+    user: User = Depends(get_current_user),
+    credentials: HTTPAuthorizationCredentials | None = Depends(_optional_bearer),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    """Revoke every active session and refresh token for the signed-in user."""
+    user.session_version += 1
+    await _revoke_user_sessions_and_resets(session, user.id)
+    if credentials is not None:
+        decoded = decode_access_token(credentials.credentials)
+        if decoded and decoded.get("jti"):
+            ttl = max(60, int(decoded.get("exp", 0) - datetime.now(UTC).timestamp()))
+            await cache.set(f"jwt:revoked:{decoded['jti']}", "1", ttl=ttl)
+    audit.log(session, user.id, "logout_all", entity="user", entity_id=user.id)
+    await session.commit()
+    return {"ok": True}
+
+
 @router.post("/forgot-password")
 async def forgot_password(
     payload: ForgotPasswordIn,
@@ -648,7 +696,7 @@ async def reset_password(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="لینک بازیابی نامعتبر یا منقضی شده است")
     if not user.is_active:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="کاربر معتبر نیست")
-    user.password_hash = hash_password(payload.new_password)
+    user.password_hash = await run_in_threadpool(hash_password, payload.new_password)
     user.session_version += 1
     await _revoke_user_sessions_and_resets(session, user.id)
     await session.commit()
@@ -733,6 +781,10 @@ async def google_login(
         if not user.google_sub:
             user.google_sub = info["sub"]
         if not user.email_verified:
+            # Prevent pre-account takeover by an attacker who registered an unverified password account.
+            user.password_hash = None
+            user.session_version += 1
+            await _revoke_user_sessions_and_resets(session, user.id)
             user.email_verified = True
             user.email_verified_at = datetime.now(UTC)
         if not user.first_name and info.get("name"):

@@ -13,6 +13,7 @@ import { api, apiFetch, ApiError } from "@/lib/api";
 import { faDigits, formatToman, formatUsd, usdFromIrr } from "@/lib/format";
 import { AddCart } from "@/components/cart/Cart";
 import { useCheckout } from "@/lib/useCheckout";
+import { safePaymentUrl } from "@/lib/safe-url";
 import type { CheckoutQuote, Plan, Product, Rate, User } from "@/lib/types";
 import type { PublicDetails } from "@/lib/industry";
 
@@ -22,7 +23,7 @@ const methodOptions: { id: Method; title: string; subtitle: string; icon: typeof
   { id: "rial", title: "پرداخت ریالی", subtitle: "درگاه امن زرین‌پال", icon: CreditCard },
   { id: "bnpl", title: "پرداخت اقساطی آزمایشی", subtitle: "آزمایشی", icon: Tag },
   { id: "crypto", title: "پرداخت کریپتو", subtitle: "USDT (TRC20)", icon: Zap },
-  { id: "wallet", title: "کیف پول هوش کارت", subtitle: "پرداخت آنی از موجودی", icon: Wallet },
+  { id: "wallet", title: "کیف پول فروشگاه", subtitle: "پرداخت آنی از موجودی", icon: Wallet },
 ];
 
 const STORAGE_PREFIX = "hoosh-plan-";
@@ -204,8 +205,9 @@ export function PlanPicker({
           /* ignore */
         }
       }
-      if (result.payment?.status === "pending" && result.payment.payment_url) {
-        window.location.href = result.payment.payment_url;
+      const target = result.payment?.status === "pending" ? safePaymentUrl(result.payment.payment_url) : null;
+      if (target) {
+        window.location.href = target;
         return;
       }
       toast("سفارش ثبت شد", "success");

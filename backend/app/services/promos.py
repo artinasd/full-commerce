@@ -34,7 +34,7 @@ async def validate_promo(
         raise PromoError("کد تخفیف پیدا نشد یا غیرفعال است")
     now = datetime.now(UTC)
     expires = _as_utc(promo.expires_at)
-    if expires is not None and expires < now:
+    if expires is not None and expires <= now:
         raise PromoError("مهلت استفاده از این کد تخفیف به پایان رسیده است")
     if promo.max_uses is not None and promo.used_count >= promo.max_uses:
         raise PromoError("ظرفیت استفاده از این کد تخفیف تکمیل شده است")
@@ -53,14 +53,17 @@ async def validate_promo(
 
 
 async def consume_promo(session: AsyncSession, promo_id: str) -> None:
+    now = datetime.now(UTC)
     result = await session.execute(
         update(PromoCode)
         .where(
             PromoCode.id == promo_id,
             PromoCode.is_active.is_(True),
+            PromoCode.expires_at.is_(None) | (PromoCode.expires_at > now),
             PromoCode.max_uses.is_(None) | (PromoCode.used_count < PromoCode.max_uses),
         )
         .values(used_count=PromoCode.used_count + 1)
+        .execution_options(synchronize_session="fetch")
     )
     if result.rowcount != 1:
         raise PromoError("ظرفیت کد تخفیف تکمیل شده است")

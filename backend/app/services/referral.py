@@ -32,6 +32,14 @@ async def apply_referral_code(session: AsyncSession, user: User, code: str | Non
     referrer = await session.scalar(select(User).where(User.referral_code == code.strip().upper()))
     if referrer is None or referrer.id == user.id:
         return
+    # Reject mutual/transitive referral cycles.
+    cursor = referrer.referred_by_id
+    seen = {user.id, referrer.id}
+    while cursor and len(seen) < 20:
+        if cursor in seen:
+            return
+        seen.add(cursor)
+        cursor = await session.scalar(select(User.referred_by_id).where(User.id == cursor))
     user.referred_by_id = referrer.id
 
 

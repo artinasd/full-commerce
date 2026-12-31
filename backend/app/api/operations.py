@@ -16,6 +16,7 @@ from app.core.config import get_settings
 from app.core.db import get_session
 from app.core.deps import permissions_for, require_permissions
 from app.core.money import MAX_IRR
+from app.core.url_safety import csv_safe
 from app.models import (
     AuditLog,
     InventoryItem,
@@ -44,6 +45,7 @@ from app.services import (
     notifications,
     orders,
     payments,
+    referral,
     retention,
     shipping,
     stock,
@@ -306,12 +308,7 @@ async def order_list(
 
 
 def safe_cell(value):
-    text = str(value or "")
-    return (
-        "'" + text
-        if text.lstrip().startswith(("=", "+", "-", "@")) or text.startswith(("\r", "\t", "\n"))
-        else text
-    )
+    return csv_safe(value)
 
 
 @router.get("/export")
@@ -440,8 +437,14 @@ async def order_detail(order_id: str, session: DB, actor: OrderStaff, response: 
             )
         ).all()
     )
+    can_customers = "customers" in permissions_for(actor)
     return dict(
-        customer=dict(id=user.id, email=user.email, phone=user.phone, name=user.first_name),
+        customer=dict(
+            id=user.id,
+            email=user.email if can_customers else None,
+            phone=user.phone if can_customers else None,
+            name=user.first_name,
+        ),
         customer_note=(vault.decrypt_item(order.encrypted_customer_note)["note"] if order.encrypted_customer_note else None),
         payments=payments,
         events=sorted(events, key=lambda e: orders._as_utc(e["at"]), reverse=True),
@@ -474,6 +477,8 @@ async def annotate(
         )
         if is_unshipped_cod:
             now = datetime.now(UTC)
+            await campaigns.release(session, order.id)
+            await grocery.release_order(session, order)
             for unit in (await cart.allocations(session, order)).values():
                 if unit.status in {"reserved", "sold"}:
                     await inventory.release_item(session, unit)
@@ -641,7 +646,7 @@ async def replace(order_id: str, line_id: str, payload: Exchange, session: DB, a
     if not plan or "physical" not in get_settings().store.commerce.fulfillments:
         raise HTTPException(404, "کالای جایگزین فعال نیست")
     if plan.id != line.plan_id and (
-        line.currency != "IRR" or plan.price_irr != line.amount - line.tax - line.freight
+        line.currency != "IRR" or plan.price_irr != line.amount - line.tax - line.freight - (line.cod_fee or 0)
     ):
         raise HTTPException(409, "فقط جایگزین همان مدل یا تعویض با کالای هم‌قیمت مجاز است")
     unit = await session.scalar(
@@ -661,6 +666,9 @@ async def replace(order_id: str, line_id: str, payload: Exchange, session: DB, a
     unit.order_id, unit.status, unit.sold_at = order.id, "sold", now
     line.replacement_item_id = unit.id
     line.replacement_cost_irr = unit.unit_cost_irr if unit.unit_cost_irr is not None else plan.cost_irr
+    await session.refresh(line, ["industry_snapshot"])
+    existing_snap = vault.decrypt_item(line.industry_snapshot) if line.industry_snapshot else {}
+    industry.apply_snapshot(line, existing_snap, unit)
     line.replacement = {
         "sku": plan.sku or plan.id,
         "name": plan.name,
@@ -803,10 +811,13 @@ async def handle_cod(order_id: str, payload: CodActionIn, session: DB, actor: Or
                 line.status = "delivered"
                 line.delivered_at = now
         shipping.summarize(order, now)
+        await referral.reward_referrer(session, order)
         await retention.on_order_settled(session, order, now)
         for cs in await session.scalars(
             select(CarrierShipment).where(
-                CarrierShipment.order_id == order.id, CarrierShipment.direction == "outbound"
+                CarrierShipment.order_id == order.id,
+                CarrierShipment.direction == "outbound",
+                CarrierShipment.status.notin_(("cancelled", "returned_to_sender")),
             )
         ):
             cs.cod_collected_at = now
@@ -843,6 +854,7 @@ async def handle_cod(order_id: str, payload: CodActionIn, session: DB, actor: Or
             raise HTTPException(422, "علت عدم تحویل را وارد کنید")
         pay.status = "failed"
         pay.payload = {**(pay.payload or {}), "cod_failed": True, "reason": payload.reason}
+        await campaigns.release(session, order.id)
         await grocery.release_order(session, order, restock=payload.restock)
         for unit in (await cart.allocations(session, order)).values():
             if unit.status in {"reserved", "sold"}:
@@ -918,6 +930,8 @@ async def resolve_payment_review(
         # Allocate fresh available units for non-download lines
         for line in order.lines:
             if line.fulfillment == "download":
+                if not (line.asset_id or line.course_id):
+                    raise HTTPException(409, f"فایل دانلودی برای «{line.plan_name or line.sku}» تنظیم نشده است")
                 line.status, line.delivered_at = "delivered", now
                 if line.duration_days:
                     line.expires_at = now + timedelta(days=line.duration_days)
@@ -937,7 +951,9 @@ async def resolve_payment_review(
                 line.status, line.delivered_at = "delivered", now
                 if line.duration_days:
                     line.expires_at = now + timedelta(days=line.duration_days)
+                    unit.warranty_until = line.expires_at
         shipping.summarize(order, now)
+        await referral.reward_referrer(session, order)
         await retention.on_order_settled(session, order, now)
         if order.shipment:
             shipping.notify(session, order, "paid")
@@ -1018,6 +1034,8 @@ async def resolve_payment_review(
                 line.refunded_amount = line.amount
                 line.refund_reference = f"{ref}:{line.position}"
     else:
+        if payment.currency != "IRR":
+            raise HTTPException(422, "ثبت بازپرداخت ریالی فقط برای پرداخت‌های IRR مجاز است")
         outcome = "external_refund"
         if not payload.reference:
             raise HTTPException(422, "شماره مرجع استرداد بانکی الزامی است")

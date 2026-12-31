@@ -205,6 +205,7 @@ class InventoryItem(Base):
     __table_args__ = (
         Index("ix_inventory_plan_status_created", "plan_id", "status", "created_at"),
         Index("ix_inventory_plan_status_expiry", "plan_id", "status", "expires_on"),
+        Index("ix_inventory_items_reserved_until", "reserved_until"),
         Index("uq_inventory_plan_serial", "plan_id", "serial_number", unique=True),
     )
 
@@ -221,6 +222,11 @@ class InventoryItem(Base):
 
 class Order(Base):
     __tablename__ = "orders"
+    __table_args__ = (
+        Index("ix_orders_status_deadline", "status", "payment_deadline"),
+        Index("ix_orders_status_expires", "status", "expires_at"),
+        Index("ix_orders_user_paid", "user_id", "paid_at"),
+    )
 
     is_cart: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     shipment: Mapped[Shipment | None] = relationship(lazy="selectin")
@@ -333,6 +339,7 @@ class Payment(Base):
     __table_args__ = (
         Index("uq_payment_authority", "gateway", "authority", unique=True),
         Index("uq_payment_settlement", "gateway", "settlement_id", unique=True),
+        Index("ix_payments_gateway_status_created", "gateway", "status", "created_at"),
     )
     settlement_id: Mapped[str | None] = mapped_column(String(160))
 
@@ -343,7 +350,7 @@ class Payment(Base):
     kind: Mapped[str] = mapped_column(String(16), default="order")
     amount: Mapped[int] = mapped_column(MoneyColumn, default=0)
     currency: Mapped[str] = mapped_column(String(8), default="IRR")
-    status: Mapped[str] = mapped_column(String(16), default="pending", index=True)
+    status: Mapped[str] = mapped_column(String(24), default="pending", index=True)
     authority: Mapped[str | None] = mapped_column(String(120), nullable=True)
     payment_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     payload: Mapped[dict] = mapped_column(JSON, default=dict)
@@ -360,6 +367,9 @@ class CheckoutRequest(Base):
     key: Mapped[str] = mapped_column(String(128), primary_key=True)
     request: Mapped[dict] = mapped_column(JSON)
     payment_id: Mapped[str] = mapped_column(String(36))
+    created_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=True, index=True
+    )
 
 
 class WalletTransaction(Base):
@@ -377,6 +387,7 @@ class WalletTransaction(Base):
 
 class ReferralReward(Base):
     __tablename__ = "referral_rewards"
+    __table_args__ = (Index("uq_referral_rewards_order_id", "order_id", unique=True),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     referrer_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id"), index=True)
@@ -422,6 +433,9 @@ class ReplacementRequest(Base):
 
 class Notification(Base):
     __tablename__ = "notifications"
+    __table_args__ = (
+        Index("ix_notifications_status_retry_created", "status", "next_retry_at", "created_at"),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     user_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
@@ -441,6 +455,7 @@ class Notification(Base):
 
 class AuditLog(Base):
     __tablename__ = "audit_logs"
+    __table_args__ = (Index("ix_audit_logs_created_at", "created_at"),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     actor_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
